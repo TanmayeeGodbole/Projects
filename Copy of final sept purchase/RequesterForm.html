@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    /* ============================================================
+       MOBILE-FIRST: base rules target small screens first (single
+       column, large touch targets, no horizontal scroll). The
+       @media (min-width: 720px) block below upgrades to the
+       two-column desktop layout shown in the visual reference.
+       ============================================================ */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(37,99,235,0.15); }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 12px; color: #1f2937; overflow-x: hidden; }
+    .page-wrap { max-width: 900px; margin: 0 auto; }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .top-bar a.back-link { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600; }
+    .history-btn { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 44px; }
+
+    .page-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .page-header .icon { flex: none; width: 44px; height: 44px; border-radius: 10px; background: #dbeafe; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .page-header h1 { font-size: 19px; margin: 2px 0 3px; color: #111827; }
+    .page-header p.subtitle { margin: 0; color: #6b7280; font-size: 13px; line-height: 1.5; }
+
+    /* Numbered section cards — "1 Basic Details", "2 Items", "3 Remarks" */
+    .section-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); padding: 16px 14px 18px; margin-bottom: 16px; }
+    .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .step-badge { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .section-head h2 { font-size: 15.5px; margin: 0; color: #111827; }
+    .section-sub { margin: 6px 0 14px 36px; color: #6b7280; font-size: 12.5px; line-height: 1.5; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: #374151; }
+    label.no-top { margin-top: 0; }
+    input[type=text], input[type=number], input[type=date], input[type=file], select, textarea {
+      width: 100%; padding: 12px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; background: #fff; min-height: 46px; font-family: inherit;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    select:disabled { background: #f3f4f6; color: #4b5563; cursor: not-allowed; }
+    input[readonly] { background: #f3f4f6; color: #4b5563; cursor: not-allowed; }
+    .field-hint { font-size: 11px; color: #6b7280; margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 4px 16px; margin-left: 36px; }
+
+    /* Items toolbar — Item Type + Search Item + Add button, all on one row on desktop */
+    .items-toolbar { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 14px 0 4px 36px; align-items: end; }
+    .items-toolbar .field label { margin: 0 0 6px; }
+    .search-field { position: relative; }
+    .search-field input { padding-left: 34px; }
+    .search-field .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 14px; pointer-events: none; }
+
+    /* Category panel — exactly one of these visible at a time, selected via Item Type above.
+       Every field/id inside is completely unchanged from before; this just governs which one
+       shows and gives it a light, consistent frame. */
+    .type-panel { display: none; margin: 14px 0 4px 36px; padding: 12px; background: #f9fafb; border: 1px solid #eef1f4; border-radius: 10px; }
+    .type-panel.active { display: block; }
+    .type-panel .add-row { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: stretch; }
+    .type-panel .add-row.customize-row { margin-top: 10px; }
+    .type-panel .add-row.customize-row:first-child { margin-top: 0; }
+    .type-panel-note { font-size: 11.5px; color: #6b7280; margin: 0 0 10px; line-height: 1.5; }
+    .item-meta { display: flex; gap: 8px; font-size: 11.5px; color: #6b7280; margin-top: 4px; flex-wrap: wrap; }
+    .item-meta span { background: #eef1f4; padding: 4px 9px; border-radius: 6px; }
+
+    .add-btn { padding: 13px 16px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; width: 100%; min-height: 48px; }
+    .add-btn:hover { background: #1d4ed8; }
+
+    /* Optional per-item photo — unchanged behavior, lighter visual treatment */
+    .photo-optional-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .photo-optional-btn { display: inline-block; font-size: 12px; font-weight: 700; color: #374151; background: #fff; border: 1px dashed #9ca3af; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+    .photo-optional-btn:hover { background: #f3f4f6; }
+    .photo-thumb-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .photo-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #d1d5db; }
+    .photo-remove-btn { background: #fef2f2; color: #b91c1c; border: none; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 12px; }
+    .photo-filename { font-size: 11px; color: #6b7280; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Items table — Item / Type / Qty / Unit ₹ / Total ₹ / Action. Table on desktop, stacked
+       cards on mobile (no horizontal scrolling). */
+    .table-wrap { margin: 16px 0 0 36px; }
+    table.cart { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.cart th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; color: #9ca3af; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+    table.cart td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    table.cart td.num { text-align: right; }
+    .item-name { font-weight: 600; color: #111827; }
+    .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .tag.hardware { background: #dcfce7; color: #166534; }
+    .tag.board { background: #dbeafe; color: #1e3a8a; }
+    .tag.customize { background: #ede9fe; color: #5b21b6; }
+    .remove-btn { background: none; border: none; color: #9ca3af; cursor: pointer; font-size: 17px; padding: 8px; border-radius: 8px; min-height: 40px; min-width: 40px; }
+    .remove-btn:hover { background: #fef2f2; color: #dc2626; }
+    .empty-cart { text-align: center; color: #9ca3af; font-size: 13px; padding: 24px 0; margin-left: 36px; }
+    .grand-total { margin: 14px 0 0 36px; background: #eff6ff; border-radius: 10px; padding: 14px; font-size: 15px; display: flex; justify-content: space-between; font-weight: 700; color: #1e3a8a; }
+
+    /* Bottom action row — Clear + Submit Request */
+    .actions-row { display: flex; flex-direction: column-reverse; gap: 10px; margin-top: 4px; }
+    button.clear-btn { padding: 14px; background: #fff; color: #374151; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 50px; width: 100%; }
+    button.clear-btn:hover { background: #f9fafb; }
+    button.submit-btn { padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 50px; width: 100%; }
+    button.submit-btn:hover { background: #1d4ed8; }
+    button.submit-btn:disabled { background: #93c5fd; cursor: not-allowed; }
+    #msg { margin-top: 14px; font-size: 13px; padding: 10px 12px; border-radius: 8px; display: none; }
+    #msg.success { background: #ecfdf5; color: #047857; display: block; }
+    #msg.error { background: #fef2f2; color: #b91c1c; display: block; }
+    .flow-note { font-size: 11.5px; color: #9ca3af; margin-top: 10px; line-height: 1.5; }
+
+    #moduleSuggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px 36px; }
+    .suggest-chip { display: flex; align-items: center; gap: 6px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px; padding: 6px 6px 6px 12px; font-size: 12.5px; }
+    /* Selected = already added to the order at least once. Purely a color change — the chip and
+       its "+" button stay fully clickable so the same item can be added again (e.g. to increase
+       quantity); nothing here disables or removes it. */
+    .suggest-chip.selected { background: #dcfce7; border-color: #86efac; }
+    .suggest-chip.selected button { background: #047857; }
+    .suggest-chip input[type=number] { width: 50px; padding: 5px 4px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12.5px; min-height: 32px; }
+    .suggest-chip button { background: #111827; color: #fff; border: none; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; font-size: 14px; line-height: 1; }
+    .dup-warning { margin-top: 12px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+
+    /* History panel — full-screen sheet on mobile, centered modal on desktop. */
+    .history-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; align-items: flex-end; justify-content: center; z-index: 100; }
+    .history-overlay.open { display: flex; }
+    .history-panel { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; border-radius: 16px 16px 0 0; padding: 16px 14px 20px; overflow-y: auto; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); }
+    .history-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .history-panel-head h2 { margin: 0; font-size: 16px; }
+    .history-close-btn { background: #f3f4f6; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 40px; }
+    .history-item { background: #f9fafb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; }
+    .history-item .h-title { font-weight: 700; color: #111827; font-size: 13px; }
+    .history-item .h-sub { color: #6b7280; margin-top: 3px; line-height: 1.5; }
+    .history-empty { text-align: center; color: #9ca3af; padding: 20px; font-size: 13px; }
+
+    /* ---- Tablet / desktop upgrade ---- */
+    @media (min-width: 720px) {
+      body { padding: 24px; }
+      .section-card { padding: 22px 24px 24px; }
+      .page-header h1 { font-size: 21px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+      .items-toolbar { grid-template-columns: 1fr 1.6fr auto; gap: 12px; }
+      .type-panel .add-row { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+      .type-panel .add-row.customize-row { grid-template-columns: 1fr 1fr 1fr; }
+      .add-btn { width: auto; }
+      .actions-row { flex-direction: row; justify-content: flex-end; }
+      button.clear-btn, button.submit-btn { width: auto; min-width: 160px; }
+      table.cart, table.cart thead, table.cart tbody, table.cart th { display: table; }
+      table.cart thead { display: table-header-group; }
+      table.cart tr { display: table-row; margin: 0; border: none; border-radius: 0; padding: 0; background: transparent; }
+      table.cart td { display: table-cell; }
+      table.cart td::before { content: none; }
+      .history-overlay { align-items: center; }
+      .history-panel { border-radius: 14px; max-height: 80vh; }
+    }
+
+    /* Single-column layout below 720px: Basic Details fields, the Items toolbar, category
+       panels and the cart all collapse to full-width, and the cart renders as stacked cards
+       instead of a table (no horizontal scrolling). */
+    @media (max-width: 719.98px) {
+      .grid-2, .items-toolbar, .type-panel, #moduleSuggestions, .table-wrap, .empty-cart, .grand-total { margin-left: 0; }
+      table.cart thead { display: none; }
+      table.cart, table.cart tbody { display: block; width: 100%; }
+      table.cart tr { display: block; margin-bottom: 10px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; background: #fff; }
+      table.cart td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: none; }
+      table.cart td.num { text-align: right; }
+      table.cart td::before { content: attr(data-label); font-weight: 700; color: #9ca3af; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+      table.cart td:last-child { justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+<div class="page-wrap">
+  <div class="top-bar">
+    <a class="back-link" href="<?= webAppUrl ?>?page=landing">&larr; Back to role selection</a>
+    <button type="button" class="history-btn" onclick="openHistory()">🕒 History</button>
+  </div>
+
+  <div class="page-header">
+    <div class="icon">📄</div>
+    <div>
+      <h1>Material Purchase Request</h1>
+      <p class="subtitle">Fill in the details below to raise a material purchase request.</p>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><span class="step-badge">1</span><h2>Basic Details</h2></div>
+    <div class="grid-2">
+      <div>
+        <label for="requesterName" class="no-top">Your Name *</label>
+        <input type="text" id="requesterName" placeholder="Select or type your name" list="requesterNameList" autocomplete="off" oninput="onRequesterNameInput()">
+        <datalist id="requesterNameList"></datalist>
+      </div>
+      <div>
+        <label for="department" class="no-top">Department / Team *</label>
+        <select id="department">
+          <option value="">Select department</option>
+          <option value="Production">Production</option>
+          <option value="Operation">Operation</option>
+        </select>
+        <div class="field-hint" id="departmentHint" style="display:none;">Auto-filled from employee records.</div>
+      </div>
+
+      <div>
+        <label for="clientName" class="no-top">Client / Customer *</label>
+        <input type="text" id="clientName" placeholder="Select client" list="clientNameList" autocomplete="off" oninput="onClientNameInput()">
+        <datalist id="clientNameList"></datalist>
+      </div>
+      <div>
+        <label for="orderNumber" class="no-top">Order Number (optional)</label>
+        <input type="text" id="orderNumber" placeholder="Enter order number" list="orderNumberList" autocomplete="off">
+        <datalist id="orderNumberList"></datalist>
+      </div>
+
+      <div>
+        <label for="orderType" class="no-top">Order Type *</label>
+        <select id="orderType" onchange="onOrderTypeChange()">
+          <option value="">Select order type</option>
+        </select>
+      </div>
+      <div id="serviceBillingWrap" style="display:none;">
+        <label for="serviceBilling" class="no-top">Service Billing</label>
+        <select id="serviceBilling">
+          <option value="">-- Select --</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><span class="step-badge">2</span><h2>Items</h2></div>
+    <p class="section-sub">Add the items you need. You can add multiple items.</p>
+
+    <div class="grid-2">
+      <div>
+        <label for="moduleSelect" class="no-top">Module (optional)</label>
+        <select id="moduleSelect"><option value="">-- Select a module --</option></select>
+      </div>
+      <div></div>
+    </div>
+    <div id="moduleSuggestions"></div>
+
+    <div class="items-toolbar">
+      <div class="field">
+        <label for="itemTypeSelect" class="no-top">Item Type *</label>
+        <!-- UI-ONLY CHANGE — the Item Type selector now offers exactly four options:
+             Hardware, Board & Surface Material, Customize and Tools. The Outer/Inner Plywood
+             and Outer/Inner Laminate options were removed from this list; their add-panels
+             below are left in the DOM untouched (simply never selectable), so every ID,
+             field, cart section key and code path that references them still resolves
+             exactly as before. Plywood/Laminate inventory items are NOT lost — they now
+             appear in the single "Board & Surface Material" dropdown (see filterInventory()
+             / addToCart() below). Tools keeps its own separate immediate-issue flow
+             (issueTool()), unchanged — it is not part of the cart/submit path. -->
+        <select id="itemTypeSelect" onchange="switchItemType()">
+          <option value="">Select item type</option>
+          <option value="hardware">Hardware</option>
+          <option value="board">Board &amp; Surface Material</option>
+          <option value="customize">Customize</option>
+          <option value="tools">Tools</option>
+        </select>
+      </div>
+      <div class="field search-field">
+        <label for="materialSearch" class="no-top">Search Item *</label>
+        <span class="search-icon">🔍</span>
+        <input type="text" id="materialSearch" placeholder="Search by item name or code" oninput="filterInventory()" list="materialSuggestList" autocomplete="off">
+        <datalist id="materialSuggestList"></datalist>
+      </div>
+      <div class="field" style="align-self:end;">
+        <label class="no-top" style="visibility:hidden;">Add</label>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-hardware">
+      <div class="add-row">
+        <div>
+          <select id="hardwareSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="hardwareQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <input type="text" id="hardwareUnit" placeholder="Unit" readonly title="Auto-filled from the selected material — not editable.">
+        </div>
+        <button class="add-btn hardware" onclick="addToCart('hardware')">+ Add Item</button>
+        <div class="item-meta" id="hardwareMeta"></div>
+        <div id="hardwarePhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-board">
+      <p class="type-panel-note">Everything except Plywood and Laminate, which have their own item types above.</p>
+      <div class="add-row">
+        <div>
+          <select id="boardSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="boardQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <select id="boardUnit"><option value="">Unit</option></select>
+        </div>
+        <button class="add-btn board" onclick="addToCart('board')">+ Add Item</button>
+        <div class="item-meta" id="boardMeta"></div>
+        <div id="boardPhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-outerPlywood">
+      <div class="add-row">
+        <div>
+          <select id="outerPlywoodSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="outerPlywoodQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <select id="outerPlywoodUnit"><option value="">Unit</option></select>
+        </div>
+        <button class="add-btn board" onclick="addToCart('outerPlywood')">+ Add Item</button>
+        <div class="item-meta" id="outerPlywoodMeta"></div>
+        <div id="outerPlywoodPhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-innerPlywood">
+      <div class="add-row">
+        <div>
+          <select id="innerPlywoodSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="innerPlywoodQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <select id="innerPlywoodUnit"><option value="">Unit</option></select>
+        </div>
+        <button class="add-btn board" onclick="addToCart('innerPlywood')">+ Add Item</button>
+        <div class="item-meta" id="innerPlywoodMeta"></div>
+        <div id="innerPlywoodPhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-outerLaminate">
+      <div class="add-row">
+        <div>
+          <select id="outerLaminateSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="outerLaminateQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <select id="outerLaminateUnit"><option value="">Unit</option></select>
+        </div>
+        <button class="add-btn board" onclick="addToCart('outerLaminate')">+ Add Item</button>
+        <div class="item-meta" id="outerLaminateMeta"></div>
+        <div id="outerLaminatePhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-innerLaminate">
+      <div class="add-row">
+        <div>
+          <select id="innerLaminateSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="innerLaminateQty" min="1" placeholder="Quantity">
+        </div>
+        <div>
+          <select id="innerLaminateUnit"><option value="">Unit</option></select>
+        </div>
+        <button class="add-btn board" onclick="addToCart('innerLaminate')">+ Add Item</button>
+        <div class="item-meta" id="innerLaminateMeta"></div>
+        <div id="innerLaminatePhotoAnchor" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="type-panel" id="typePanel-customize">
+      <p class="type-panel-note">Select the item type and enter the order details — the rate is fetched automatically and can still be edited before adding.</p>
+      <div class="add-row customize-row">
+        <div>
+          <label for="customizeType" class="no-top">Item Type</label>
+          <select id="customizeType" onchange="onCustomizeTypeChange()">
+            <option value="">-- Select item type --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Glass / Profile / Shutter / CNC / Mirror items — dimension + Sq.Ft. based -->
+      <div class="add-row customize-row" id="customizeGroupSqft" style="display:none;">
+        <div>
+          <label for="customizeWidth" class="no-top">Width (mm)</label>
+          <input type="number" id="customizeWidth" min="0" step="any" placeholder="Width (mm)" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeLength" class="no-top">Length (mm)</label>
+          <input type="number" id="customizeLength" min="0" step="any" placeholder="Length (mm)" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeSqft" class="no-top">Sq.Ft.</label>
+          <input type="text" id="customizeSqft" readonly placeholder="Auto-calculated">
+        </div>
+        <div>
+          <label for="customizeQtySqft" class="no-top">Quantity</label>
+          <input type="number" id="customizeQtySqft" min="1" placeholder="Quantity" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeRateSqft" class="no-top">Rate/Sq.Ft.</label>
+          <input type="number" id="customizeRateSqft" min="0" step="any" placeholder="Rate/Sq.Ft." oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeTotalSqft" class="no-top">Total Amount</label>
+          <input type="text" id="customizeTotalSqft" readonly placeholder="Auto-calculated">
+        </div>
+      </div>
+
+      <!-- Sofa / Kitchen Trolley items — Running Feet based -->
+      <div class="add-row customize-row" id="customizeGroupRunningFt" style="display:none;">
+        <div>
+          <label for="customizeRunningFeet" class="no-top">Running Feet</label>
+          <input type="number" id="customizeRunningFeet" min="0" step="any" placeholder="Running Feet" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeQtyRunning" class="no-top">Quantity</label>
+          <input type="number" id="customizeQtyRunning" min="1" placeholder="Quantity" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeRateRunning" class="no-top">Rate/Running Ft.</label>
+          <input type="number" id="customizeRateRunning" min="0" step="any" placeholder="Rate/Running Ft." oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeTotalRunning" class="no-top">Total Amount</label>
+          <input type="text" id="customizeTotalRunning" readonly placeholder="Auto-calculated">
+        </div>
+      </div>
+
+      <!-- Fallback for item types not covered by either field set above (e.g. Cushion, Electrical Work) -->
+      <div class="add-row customize-row" id="customizeGroupSimple" style="display:none;">
+        <div>
+          <label for="customizeQtySimple" class="no-top">Quantity</label>
+          <input type="number" id="customizeQtySimple" min="1" placeholder="Quantity" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeRateSimple" class="no-top">Rate</label>
+          <input type="number" id="customizeRateSimple" min="0" step="any" placeholder="Rate" oninput="recalcCustomizeTotal()">
+        </div>
+        <div>
+          <label for="customizeTotalSimple" class="no-top">Total Amount</label>
+          <input type="text" id="customizeTotalSimple" readonly placeholder="Auto-calculated">
+        </div>
+      </div>
+
+      <!-- ADDITIVE — optional Color Code for Laminate only (see CUSTOMIZE_COLOR_CODE_TYPES).
+           Hidden for every other Customize (As per order) item type. -->
+      <div class="add-row customize-row" id="customizeGroupColorCode" style="display:none;">
+        <div>
+          <label for="customizeColorCode" class="no-top">Color Code</label>
+          <input type="text" id="customizeColorCode" placeholder="Color Code (optional)">
+        </div>
+      </div>
+
+      <div id="customizeAsPerOrderPhotoAnchor" style="margin-top:8px;"></div>
+      <button class="add-btn customize" style="margin-top:12px;" onclick="addCustomizeToCart()">+ Add Item</button>
+      <div class="flow-note">Rate/Sq.Ft. is fetched automatically from the Vendors and Vendor Master sheets for the selected material — you can still edit it before adding. Vendor selection will be handled later.</div>
+    </div>
+
+    <div class="type-panel" id="typePanel-tools">
+      <div class="add-row" style="grid-template-columns: 2fr 1fr auto;">
+        <div>
+          <select id="toolSelect"><option value="">Loading…</option></select>
+        </div>
+        <div>
+          <input type="number" id="toolQty" min="1" placeholder="Quantity">
+        </div>
+        <button class="add-btn" style="background:#7c3aed;" onclick="issueSelectedTool()">🔧 Issue Tool</button>
+        <div class="item-meta" id="toolMeta"></div>
+        <div style="grid-column: 1 / -1;">
+          <label for="toolPhoto" class="no-top" style="margin-top:6px;">Photo (optional)</label>
+          <input type="file" id="toolPhoto" accept="image/*" capture="environment">
+        </div>
+      </div>
+      <div class="flow-note">Tools are issued immediately (not subject to Purchase/Inventory approval) and must be returned later — tracked separately from material orders.</div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="cart" id="cartTable">
+        <thead><tr><th>Item</th><th>Type</th><th class="num">Qty</th><th class="num">Unit &#8377;</th><th class="num">Total &#8377;</th><th></th></tr></thead>
+        <tbody id="cartBody"></tbody>
+      </table>
+    </div>
+    <div id="emptyCart" class="empty-cart">No items added yet.</div>
+
+    <div class="grand-total"><span>Order Total</span><span id="grandTotal">₹0.00</span></div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><span class="step-badge">3</span><h2>Remarks (optional)</h2></div>
+    <div class="grid-2" style="grid-template-columns: 1fr;">
+      <textarea id="orderRemarks" placeholder="Any additional notes or special instructions…"></textarea>
+    </div>
+  </div>
+
+  <div class="actions-row">
+    <button type="button" class="clear-btn" onclick="clearForm()">Clear</button>
+    <button class="submit-btn" id="submitBtn" onclick="submitOrder()">Submit Request</button>
+  </div>
+  <div id="msg"></div>
+  <div class="flow-note">Your order goes to the Purchase Team first for an availability check, then to Inventory Management for final approval.</div>
+</div>
+
+
+  <div class="history-overlay" id="historyOverlay" onclick="if(event.target===this) closeHistory();">
+    <div class="history-panel">
+      <div class="history-panel-head">
+        <h2>Recent Requests</h2>
+        <button class="history-close-btn" onclick="closeHistory()">Close</button>
+      </div>
+      <div id="historyList"><div class="history-empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <script>
+    // V2 PERFORMANCE — shrinks large photos in the browser before upload (longest side 1600px,
+    // JPEG quality 0.75; PNG stays PNG). A 4–8 MB phone photo becomes ~200–400 KB, so uploads are
+    // much faster. Anything that can't be shrunk (PDF, HEIC, small files) is sent unchanged.
+    function readImageAsDataURL(reader, file) {
+      var type = (file && file.type) || '';
+      var canShrink = /^image\/(jpeg|jpg|png|webp)$/i.test(type) && file.size > 350 * 1024 &&
+        window.URL && URL.createObjectURL && !!document.createElement('canvas').getContext;
+      if (!canShrink) { reader.readAsDataURL(file); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function() {
+        try {
+          var MAX = 1600, w = img.naturalWidth, h = img.naturalHeight;
+          var scale = Math.min(1, MAX / Math.max(w, h));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var outType = /png/i.test(type) ? 'image/png' : (/webp/i.test(type) ? 'image/webp' : 'image/jpeg');
+          var dataUrl = c.toDataURL(outType, 0.75);
+          URL.revokeObjectURL(url);
+          if (!dataUrl || dataUrl.indexOf('data:' + outType) !== 0 || dataUrl.length > file.size * 1.37) { reader.readAsDataURL(file); return; }
+          Object.defineProperty(reader, 'result', { value: dataUrl, configurable: true });
+          if (typeof reader.onload === 'function') reader.onload({ target: reader });
+        } catch (e) { try { URL.revokeObjectURL(url); } catch (e2) {} reader.readAsDataURL(file); }
+      };
+      img.onerror = function() { URL.revokeObjectURL(url); reader.readAsDataURL(file); };
+      img.src = url;
+    }
+
+    let inventory = [];
+    let cart = [];
+
+    // FIX: the backend (getInventory() in Code.gs) sends each item's grouping
+    // as `materialType`, with the exact values "Hardware" or
+    // "Board & Surface Material" (see MATERIAL_TYPE_HARDWARE /
+    // MATERIAL_TYPE_BOARD_SURFACE in Code.gs). The old version of this file
+    // checked a `section` field that the backend never sends, so it was
+    // always undefined — every item silently fell into the "board" bucket
+    // via the `|| !i.section` fallback, leaving the Hardware dropdown empty.
+    // This helper is now the single source of truth for section classification
+    // on this page, and is used consistently by every function below.
+    function itemSection(item) {
+      return item.materialType === 'Hardware' ? 'hardware' : 'board';
+    }
+
+    // Board & Surface Material split: Plywood -> Outer Plywood + Inner Plywood, Laminate ->
+    // Outer Laminate + Inner Laminate. Each has its own dedicated add-section below, driven
+    // entirely by the item's `category` field from Inventory (no hardcoded item lists) — an
+    // item shows up here once its Category in the Inventory sheet is set to exactly one of
+    // these four names. The generic "Board & Surface Material" dropdown excludes all of these
+    // (old-style plain "Plywood"/"Laminate" included) so there's exactly one place to add each.
+    const BOARD_SUBSECTIONS = {
+      outerPlywood: 'Outer Plywood',
+      innerPlywood: 'Inner Plywood',
+      outerLaminate: 'Outer Laminate',
+      innerLaminate: 'Inner Laminate'
+    };
+    const PLYWOOD_LAMINATE_CATEGORIES = ['plywood', 'laminate'].concat(
+      Object.keys(BOARD_SUBSECTIONS).map(k => BOARD_SUBSECTIONS[k].toLowerCase())
+    );
+    function normalizeCategory_(s) {
+      return String(s || '').trim().toLowerCase();
+    }
+    function isPlywoodOrLaminateCategory(category) {
+      return PLYWOOD_LAMINATE_CATEGORIES.indexOf(normalizeCategory_(category)) !== -1;
+    }
+    // FIX: each subsection must show materials from the general Plywood/Laminate category —
+    // not a literal "Outer Plywood"/"Inner Plywood"/"Outer Laminate"/"Inner Laminate" category,
+    // which items in Inventory are never actually tagged with (Outer/Inner is a placement choice
+    // the requester makes here, not a separate inventory category). Both Outer and Inner Plywood
+    // pull from the same "Plywood" category; both Outer and Inner Laminate pull from "Laminate".
+    const BOARD_SUBSECTION_CATEGORY = {
+      outerPlywood: 'Plywood',
+      innerPlywood: 'Plywood',
+      outerLaminate: 'Laminate',
+      innerLaminate: 'Laminate'
+    };
+    function itemMatchesBoardSubsection(item, subsectionKey) {
+      const category = BOARD_SUBSECTION_CATEGORY[subsectionKey];
+      return !!category && itemSection(item) === 'board' && normalizeCategory_(item.category) === normalizeCategory_(category);
+    }
+
+    // Field-ID lookup for every add-section, so addToCart() below can stay one generic function
+    // instead of a growing ternary — Hardware/Board/Customize are unchanged; the 4 Plywood/
+    // Laminate subsections just plug into the same table.
+    const SECTION_FIELD_IDS = {
+      hardware: { select: 'hardwareSelect', qty: 'hardwareQty', unit: 'hardwareUnit', meta: 'hardwareMeta' },
+      board: { select: 'boardSelect', qty: 'boardQty', unit: 'boardUnit', meta: 'boardMeta' },
+      outerPlywood: { select: 'outerPlywoodSelect', qty: 'outerPlywoodQty', unit: 'outerPlywoodUnit', meta: 'outerPlywoodMeta' },
+      innerPlywood: { select: 'innerPlywoodSelect', qty: 'innerPlywoodQty', unit: 'innerPlywoodUnit', meta: 'innerPlywoodMeta' },
+      outerLaminate: { select: 'outerLaminateSelect', qty: 'outerLaminateQty', unit: 'outerLaminateUnit', meta: 'outerLaminateMeta' },
+      innerLaminate: { select: 'innerLaminateSelect', qty: 'innerLaminateQty', unit: 'innerLaminateUnit', meta: 'innerLaminateMeta' }
+    };
+    const SECTION_DISPLAY_LABELS = {
+      hardware: 'Hardware', board: 'Board', customize: 'Customize (As per order)',
+      outerPlywood: 'Outer Plywood', innerPlywood: 'Inner Plywood',
+      outerLaminate: 'Outer Laminate', innerLaminate: 'Inner Laminate'
+    };
+
+    // ---------------------------------------------------------------------------------------
+    // Customize (As per order) — fixed item-type list (per spec; not sheet-driven, since these
+    // are a fixed catalog of custom order types, not inventory items). Each type is assigned to
+    // one of two field layouts:
+    //   sqft:      Glass / Profile / Shutter / CNC / Mirror items — Width, Length, Sq.Ft.,
+    //              Quantity, Rate/Sq.Ft., Total Amount.
+    //   runningft: Sofa / Kitchen Trolley items — Running Feet, Quantity, Rate/Running Ft.,
+    //              Total Amount.
+    // Any type not covered by either of the two specs above (Cushion, Electrical Work) falls
+    // back to a plain Quantity / Rate / Total Amount layout — no dimensions.
+    // Vendors + rates are fetched live from the existing "Vendors" sheet (never hardcoded here).
+    // ---------------------------------------------------------------------------------------
+    const CUSTOMIZE_ITEM_TYPES = [
+      'TROLLEY -1', 'TROLLEY -3', 'GLASS PROFILE', 'SHELF GLASS', '8MM GLASS',
+      'LINENNING GLASS', 'LED MIRROR', 'PROFILE', '5 MM MIRROR', 'CUSHION',
+      'SOFA', 'CNC JALI', 'SAFETY DOOR 35 MM', 'ELECTRICAL WORK', 'SAFTY DOOR JALI',
+      // ADDITIVE — Laminate ordered via Customize (As per order), with an optional Color Code
+      // field (see customizeColorCodeGroup below). Appended at the end so every existing
+      // CUSTOMIZE_ITEM_TYPES index/value above is unaffected.
+      'LAMINATE'
+    ];
+    // ADDITIVE — item types in the Customize (As per order) section that should show the
+    // optional Color Code field. Laminate only, per requester request; every other item type
+    // is completely unaffected.
+    const CUSTOMIZE_COLOR_CODE_TYPES = ['LAMINATE'];
+    const CUSTOMIZE_SQFT_GROUP = [
+      'GLASS PROFILE', 'SHELF GLASS', '8MM GLASS', 'LINENNING GLASS', 'LED MIRROR',
+      'PROFILE', '5 MM MIRROR', 'CNC JALI', 'SAFETY DOOR 35 MM', 'SAFTY DOOR JALI'
+    ];
+    const CUSTOMIZE_RUNNINGFT_GROUP = ['TROLLEY -1', 'TROLLEY -3', 'SOFA'];
+
+    function customizeGroupFor(type) {
+      if (CUSTOMIZE_SQFT_GROUP.indexOf(type) !== -1) return 'sqft';
+      if (CUSTOMIZE_RUNNINGFT_GROUP.indexOf(type) !== -1) return 'runningft';
+      return 'simple';
+    }
+
+    function populateCustomizeTypeSelect() {
+      const select = document.getElementById('customizeType');
+      CUSTOMIZE_ITEM_TYPES.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t; opt.textContent = t;
+        select.appendChild(opt);
+      });
+    }
+
+    function onCustomizeTypeChange() {
+      const type = document.getElementById('customizeType').value;
+      const group = type ? customizeGroupFor(type) : '';
+      document.getElementById('customizeGroupSqft').style.display = group === 'sqft' ? '' : 'none';
+      document.getElementById('customizeGroupRunningFt').style.display = group === 'runningft' ? '' : 'none';
+      document.getElementById('customizeGroupSimple').style.display = group === 'simple' ? '' : 'none';
+      // ADDITIVE — optional Color Code field, shown only for item types in
+      // CUSTOMIZE_COLOR_CODE_TYPES (Laminate). Every other item type is unaffected.
+      document.getElementById('customizeGroupColorCode').style.display =
+        (type && CUSTOMIZE_COLOR_CODE_TYPES.indexOf(type) !== -1) ? '' : 'none';
+      clearCustomizeFields();
+      if (type) fetchCustomizeRate(type);
+    }
+
+    // Rate/Sq.Ft. (or Rate/Running Ft., or plain Rate for the fallback group) is fetched
+    // automatically from the existing "Vendors" sheet AND "Vendor Master" (its "Materials
+    // Supplied" + "RATE" columns) for the selected material — never hardcoded, and no vendor
+    // picker is shown (vendor selection will be handled later). When more than one vendor
+    // supplies the same material, the lowest rate on file is used as the applicable rate. The
+    // field stays editable so it can still be corrected by hand if neither sheet has a match yet.
+    function fetchCustomizeRate(type) {
+      const group = customizeGroupFor(type);
+      const rateFieldId = group === 'sqft' ? 'customizeRateSqft' : group === 'runningft' ? 'customizeRateRunning' : 'customizeRateSimple';
+      google.script.run
+        .withSuccessHandler(function(vendors) {
+          vendors = vendors || [];
+          if (vendors.length) {
+            const applicableRate = Math.min.apply(null, vendors.map(function(v) { return Number(v.rate) || 0; }));
+            document.getElementById(rateFieldId).value = applicableRate;
+          }
+          recalcCustomizeTotal();
+        })
+        .withFailureHandler(function() { recalcCustomizeTotal(); })
+        .getVendorRatesForItem(type);
+    }
+
+    function clearCustomizeFields() {
+      ['customizeWidth', 'customizeLength', 'customizeQtySqft', 'customizeRateSqft',
+       'customizeRunningFeet', 'customizeQtyRunning', 'customizeRateRunning',
+       'customizeQtySimple', 'customizeRateSimple',
+       'customizeColorCode' // ADDITIVE — optional Color Code field (Laminate only)
+      ].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('customizeSqft').value = '';
+      document.getElementById('customizeTotalSqft').value = '';
+      document.getElementById('customizeTotalRunning').value = '';
+      document.getElementById('customizeTotalSimple').value = '';
+    }
+
+    function recalcCustomizeTotal() {
+      const type = document.getElementById('customizeType').value;
+      const group = customizeGroupFor(type);
+      if (group === 'sqft') {
+        const width = Number(document.getElementById('customizeWidth').value) || 0;
+        const length = Number(document.getElementById('customizeLength').value) || 0;
+        const qty = Number(document.getElementById('customizeQtySqft').value) || 0;
+        const rate = Number(document.getElementById('customizeRateSqft').value) || 0;
+        // Width/Length are entered in millimetres; Sq.Ft. = (Width × Length) ÷ 92,903.04.
+        const sqft = (width * length) / 92903.04;
+        document.getElementById('customizeSqft').value = sqft ? sqft.toFixed(2) : '';
+        document.getElementById('customizeTotalSqft').value = '₹' + (sqft * qty * rate).toFixed(2);
+      } else if (group === 'runningft') {
+        const rf = Number(document.getElementById('customizeRunningFeet').value) || 0;
+        const qty = Number(document.getElementById('customizeQtyRunning').value) || 0;
+        const rate = Number(document.getElementById('customizeRateRunning').value) || 0;
+        document.getElementById('customizeTotalRunning').value = '₹' + (rf * qty * rate).toFixed(2);
+      } else if (group === 'simple') {
+        const qty = Number(document.getElementById('customizeQtySimple').value) || 0;
+        const rate = Number(document.getElementById('customizeRateSimple').value) || 0;
+        document.getElementById('customizeTotalSimple').value = '₹' + (qty * rate).toFixed(2);
+      }
+    }
+
+    function addCustomizeToCart() {
+      const type = document.getElementById('customizeType').value;
+      if (!type) { showError('Select an item type for Customize (As per order).'); return; }
+      const group = customizeGroupFor(type);
+
+      let qty = 0, rate = 0, total = 0, width = '', length = '', sqft = '', runningFeet = '', unitLabel = '';
+
+      if (group === 'sqft') {
+        width = Number(document.getElementById('customizeWidth').value);
+        length = Number(document.getElementById('customizeLength').value);
+        qty = Number(document.getElementById('customizeQtySqft').value);
+        rate = Number(document.getElementById('customizeRateSqft').value);
+        if (!width || width <= 0) { showError('Enter a valid Width (mm) for ' + type + '.'); return; }
+        if (!length || length <= 0) { showError('Enter a valid Length (mm) for ' + type + '.'); return; }
+        // Width/Length are entered in millimetres; Sq.Ft. = (Width × Length) ÷ 92,903.04.
+        sqft = (width * length) / 92903.04;
+        unitLabel = 'Sq.Ft.';
+      } else if (group === 'runningft') {
+        runningFeet = Number(document.getElementById('customizeRunningFeet').value);
+        qty = Number(document.getElementById('customizeQtyRunning').value);
+        rate = Number(document.getElementById('customizeRateRunning').value);
+        if (!runningFeet || runningFeet <= 0) { showError('Enter valid Running Feet for ' + type + '.'); return; }
+        unitLabel = 'Running Ft.';
+      } else {
+        qty = Number(document.getElementById('customizeQtySimple').value);
+        rate = Number(document.getElementById('customizeRateSimple').value);
+      }
+
+      if (!qty || qty <= 0) { showError('Enter a valid Quantity for ' + type + '.'); return; }
+      if (rate === '' || isNaN(rate) || rate < 0) { showError('Enter or confirm the Rate for ' + type + '.'); return; }
+
+      total = group === 'sqft' ? (sqft * qty * rate)
+        : group === 'runningft' ? (runningFeet * qty * rate)
+        : (qty * rate);
+
+      // ADDITIVE — optional Color Code, Laminate only (see CUSTOMIZE_COLOR_CODE_TYPES). Blank
+      // for every other item type, exactly as before.
+      const colorCode = CUSTOMIZE_COLOR_CODE_TYPES.indexOf(type) !== -1
+        ? document.getElementById('customizeColorCode').value.trim()
+        : '';
+
+      cart.push(Object.assign({
+        custom: true, itemId: 'CUSTOM', itemName: type, section: 'customize',
+        customizeType: type, customizeGroup: group,
+        width: width || '', length: length || '', sqft: sqft || '', runningFeet: runningFeet || '',
+        vendorName: '', // vendor selection will be handled later
+        color: colorCode, // ADDITIVE — Color Code (Laminate only); reuses the existing generic
+                           // `color` field already displayed by renderCart() and already sent to
+                           // the server by submitOrder(), so no other code path needed to change.
+        qty: qty, unit: unitLabel, unitPrice: rate, total: total
+      }, getPhotoPayload('customizeAsPerOrder')));
+
+      document.getElementById('customizeType').value = '';
+      onCustomizeTypeChange();
+      removePhotoSelection('customizeAsPerOrder');
+      hideMsg();
+      renderCart();
+    }
+
+    // V2 PERFORMANCE — the page now makes ONE server call on load (getRequesterBootstrap) instead
+    // of ~10 separate ones. Each loader below reads its data from that bundle; if the bundle is not
+    // available (or a part failed) it falls back to its own individual server call, as before.
+    let REQ_BOOT = null;
+    function bootCall(name, ok, fail) {
+      if (REQ_BOOT && Object.prototype.hasOwnProperty.call(REQ_BOOT, name) && REQ_BOOT[name] !== null) {
+        try { ok(REQ_BOOT[name]); } catch (e) { console.error(e); }
+        return;
+      }
+      google.script.run.withSuccessHandler(ok).withFailureHandler(fail || function() {})[name]();
+    }
+
+    function loadInventory() {
+      bootCall('getInventory', function(data) {
+        inventory = data || [];
+        filterInventory();
+        populateMaterialSuggestList();
+      }, showError);
+    }
+
+    // Material/SKU suggestions — built from the inventory already loaded for the two dropdowns
+    // above (no new server call). Selecting a suggestion re-runs the existing filterInventory().
+    function populateMaterialSuggestList() {
+      const list = document.getElementById('materialSuggestList');
+      if (!list) return;
+      const seen = new Set();
+      let html = '';
+      inventory.forEach(i => {
+        if (i.itemName && !seen.has(i.itemName)) { seen.add(i.itemName); html += '<option value="' + String(i.itemName).replace(/"/g, '&quot;') + '">'; }
+        if (i.itemId && !seen.has(i.itemId)) { seen.add(i.itemId); html += '<option value="' + String(i.itemId).replace(/"/g, '&quot;') + '">'; }
+      });
+      list.innerHTML = html;
+    }
+
+    // Order Type -> Hardware Category matching. Each Hardware item's `orderTypeCategory` field
+    // (Inventory sheet, RIGHT table, column N) is the source of truth for which order type(s) a
+    // hardware material belongs to (e.g. a material tagged "FACTORY" only shows when Order Type =
+    // Factory). This is a separate field from `category` (column J), which is the item's own
+    // material name (HANDLE, SCREW, etc.) used for display/search everywhere else in the app.
+    // Matching is case/whitespace insensitive, with a small alias for "Service" (order type) <->
+    // "SERVICES" (category tag), since real-world sheet data may use either singular or plural.
+    // Items tagged "GENERAL" are available under every Order Type (HM/FM/Factory/Service) — per
+    // request, these are no longer their own separate category.
+    // Board & Surface Material is NOT filtered by Order Type — only Hardware is, per spec.
+    function normalizeCategoryTag_(s) {
+      return String(s || '').trim().toUpperCase();
+    }
+    const ORDER_TYPE_CATEGORY_ALIASES = {
+      'SERVICE': ['SERVICE', 'SERVICES']
+    };
+    function categoryMatchesOrderType_(category, orderType) {
+      const cat = normalizeCategoryTag_(category);
+      if (cat === 'GENERAL') return true; // available under every Order Type
+      const key = normalizeCategoryTag_(orderType);
+      const aliases = ORDER_TYPE_CATEGORY_ALIASES[key] || [key];
+      return aliases.indexOf(cat) !== -1;
+    }
+
+    // Material Search — filters both dropdowns by Material Name, SKU/Code (Item ID), or
+    // Category. Purely client-side (no new server calls); does not touch the cart/submit logic.
+    function filterInventory() {
+      const el = document.getElementById('materialSearch');
+      const q = el ? el.value.trim().toLowerCase() : '';
+      const matches = !q ? inventory : inventory.filter(i =>
+        String(i.itemName).toLowerCase().indexOf(q) !== -1 ||
+        String(i.itemId).toLowerCase().indexOf(q) !== -1 ||
+        String(i.category).toLowerCase().indexOf(q) !== -1
+      );
+
+      const orderType = document.getElementById('orderType').value;
+      const hardwareMatches = matches.filter(i => itemSection(i) === 'hardware');
+      // FIX: match against the item's Order Type tag (orderTypeCategory, sheet column N —
+      // FM/HM/FACTORY/MODULAR/GENERAL/TOOLS), not `category` (column J), which is the item's own
+      // material name (e.g. HANDLE, SCREW) and will never equal an Order Type.
+      const hardwareFiltered =
+  orderType === 'Service' || orderType === 'SERVICES'
+    ? hardwareMatches
+    : orderType
+      ? hardwareMatches.filter(i => categoryMatchesOrderType_(i.orderTypeCategory, orderType))
+      : hardwareMatches;
+      populateDropdown('hardwareSelect', hardwareFiltered, !orderType, 'No hardware materials available.');
+      const boardMatches = matches.filter(i => itemSection(i) === 'board');
+      // CHANGED (UI-only) — "Board & Surface Material" is now the single entry point for every
+      // Board & Surface item. It previously excluded Plywood/Laminate categories because those
+      // had their own four dedicated Outer/Inner subsection panels; now that those options are
+      // gone from the Item Type selector, excluding them here would leave those items with no
+      // way to be added at all. Item ID, lookup, pricing, unit and validation are untouched.
+      populateDropdown('boardSelect', boardMatches, false, 'No items available.');
+      Object.keys(BOARD_SUBSECTIONS).forEach(function(key) {
+        populateDropdown(SECTION_FIELD_IDS[key].select, boardMatches.filter(i => itemMatchesBoardSubsection(i, key)), false,
+          'No ' + BOARD_SUBSECTIONS[key] + ' items in inventory yet.');
+      });
+    }
+
+    function populateDropdown(selectId, items, needsOrderTypeFirst, emptyMessage) {
+      const select = document.getElementById(selectId);
+      if (needsOrderTypeFirst) { select.innerHTML = '<option value="">-- Select an Order Type first --</option>'; return; }
+      select.innerHTML = '<option value="">-- Select an item --</option>';
+      if (!items.length) { select.innerHTML = '<option value="">' + (emptyMessage || 'No items available.') + '</option>'; return; }
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.itemId;
+        opt.textContent = item.itemName + ' [' + item.category + '] (' + item.color + ')';
+        select.appendChild(opt);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      populateCustomizeTypeSelect();
+      injectPhotoControls();
+      switchItemType(); // ADDITIVE — starts with no category panel shown, matching the visual reference
+      const runLoaders = function() {
+        loadInventory();
+        loadOrderTypes();
+        loadKnownRequesters();
+        loadKnownClients();
+        loadKnownOrderNumbers();
+        loadModules();
+        loadUnits();
+        loadServiceBillingTypes();
+        loadTools();
+        bootCall('getWebAppUrl', function(url) { baseUrl = url || ''; }, function() { baseUrl = ''; });
+      };
+      // V2 — one bundled server call; falls back to the individual calls if it fails.
+      google.script.run
+        .withSuccessHandler(function(boot) { REQ_BOOT = boot || null; runLoaders(); })
+        .withFailureHandler(function() { REQ_BOOT = null; runLoaders(); })
+        .getRequesterBootstrap();
+    });
+
+    // ADDITIVE — UI-only grouping: shows exactly one of the 8 existing add-panels below at a
+    // time (Hardware / Board & Surface / the 4 Plywood-Laminate subsections / Customize / Tools)
+    // based on the new "Item Type" selector, instead of all 8 being stacked and visible at once.
+    // Every select/input/button INSIDE each panel, and every function that reads them
+    // (addToCart, addCustomizeToCart, issueSelectedTool, filterInventory, etc.), is completely
+    // unchanged — this only toggles which panel's wrapper div is visible.
+    const ITEM_TYPE_PANELS = ['hardware', 'board', 'outerPlywood', 'innerPlywood', 'outerLaminate', 'innerLaminate', 'customize', 'tools'];
+    function switchItemType() {
+      const selected = document.getElementById('itemTypeSelect').value;
+      ITEM_TYPE_PANELS.forEach(function(key) {
+        const panel = document.getElementById('typePanel-' + key);
+        if (panel) panel.classList.toggle('active', key === selected);
+      });
+    }
+
+    // The real deployed "/exec" URL of this web app — used to build an ABSOLUTE Print BOM link
+    // from the History panel, same as the Purchase Team dashboard's History panel.
+    let baseUrl = '';
+    function buildBomUrl(requestId) {
+      return (baseUrl || '') + '?page=bom&id=' + encodeURIComponent(requestId);
+    }
+
+    // Service Billing (Paid/Free) — only relevant when Order Type = "Service".
+    function loadServiceBillingTypes() {
+      bootCall('getServiceBillingTypes', function(types) {
+        const select = document.getElementById('serviceBilling');
+        select.innerHTML = '<option value="">-- Select --</option>' +
+          types.map(t => '<option value="' + t + '">' + t + '</option>').join('');
+      });
+    }
+
+    function onOrderTypeChange() {
+      const orderType = document.getElementById('orderType').value;
+      const wrap = document.getElementById('serviceBillingWrap');
+      wrap.style.display = orderType === 'Service' ? 'block' : 'none';
+      if (orderType !== 'Service') document.getElementById('serviceBilling').value = '';
+      filterInventory(); // re-filter the Hardware dropdown by the newly selected Order Type's Category
+      refreshModuleSuggestions(); // Service -> all materials; Factory -> + Consumables
+    }
+
+    // Tools — separate from the material cart/submit flow entirely. "Issue Tool" calls
+    // issueTool() directly and immediately deducts from the Tools sheet (no approval step).
+    function loadTools() {
+      bootCall('getTools', function(data) { populateToolSelect(data || []); });
+    }
+
+    function populateToolSelect(tools) {
+      const select = document.getElementById('toolSelect');
+      select.innerHTML = '<option value="">-- Select a tool --</option>' +
+        tools.map(t => '<option value="' + t.toolId + '">' + t.toolName + (t.category ? ' [' + t.category + ']' : '') + '</option>').join('');
+      window._tools = tools;
+    }
+
+    document.getElementById('toolSelect') && document.getElementById('toolSelect').addEventListener('change', function() {
+      const toolId = this.value;
+      const meta = document.getElementById('toolMeta');
+      const tool = (window._tools || []).find(t => String(t.toolId) === String(toolId));
+      if (!tool) { meta.innerHTML = ''; return; }
+      meta.innerHTML = '<span><b>Available Stock: ' + tool.availableQty + '</b></span>';
+    });
+
+    function issueSelectedTool() {
+      const requesterName = document.getElementById('requesterName').value.trim();
+      const clientName = document.getElementById('clientName').value.trim();
+      const orderNumber = document.getElementById('orderNumber').value.trim();
+      const toolId = document.getElementById('toolSelect').value;
+      const qty = document.getElementById('toolQty').value;
+      const photoInput = document.getElementById('toolPhoto');
+      const file = photoInput.files[0];
+
+      if (!requesterName) { showError('Please enter your name.'); return; }
+      if (!toolId) { showError('Select a tool first.'); return; }
+      if (!qty || Number(qty) <= 0) { showError('Enter a valid quantity.'); return; }
+
+      function send(photoBase64, mimeType, fileName) {
+        google.script.run
+          .withSuccessHandler(function(result) {
+            if (result.success) {
+              showSuccess(result.message);
+              document.getElementById('toolQty').value = '';
+              document.getElementById('toolSelect').value = '';
+              document.getElementById('toolMeta').innerHTML = '';
+              document.getElementById('toolPhoto').value = '';
+              loadTools();
+            } else {
+              showError(result.message);
+            }
+          })
+          .withFailureHandler(function(err) { showError(err.message || 'Something went wrong.'); })
+          .issueTool({ requesterName, clientName, orderNumber, toolId, qty, photoBase64, photoMime: mimeType, photoName: fileName });
+      }
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function() { send(reader.result.split(',')[1], file.type, file.name); };
+        readImageAsDataURL(reader, file);
+      } else {
+        send('', '', '');
+      }
+    }
+
+    // Unit dropdown (next to Quantity) — options come from the backend UNITS list so both
+    // stay in sync; falls back to the fixed list locally if the call fails.
+    function loadUnits() {
+      const fallback = ['G', 'KG', 'Pouch', 'Litre', 'Metre', 'Sheet', 'Piece', 'Pair', 'Box', 'Packet', 'Set', 'Feet (ft)'];
+      bootCall('getUnits', function(units) { populateUnitSelects(units); }, function() { populateUnitSelects(fallback); });
+    }
+
+    function populateUnitSelects(units) {
+      // hardwareUnit is now a read-only, auto-filled input (Unit comes from the Inventory
+      // sheet's Hardware Unit column — see updateMeta()), not a select, so it's no longer
+      // populated from the fixed UNITS list here. Board & Surface Material is unchanged.
+      ['boardUnit'].forEach(id => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        units.forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u; opt.textContent = u;
+          select.appendChild(opt);
+        });
+      });
+    }
+
+    // CHANGED (Auto Suggestions removal) — this used to also merge in historical requester
+    // names learned from past requests (getKnownRequesters(), now removed server-side). It now
+    // only lists the manually-configured Employee Master names — a fixed, admin-maintained list,
+    // not an auto-generated suggestion. Typing a name that matches Employee Master (case-
+    // insensitive) still auto-fills Order Type — HM/FM/Factory — while leaving the field fully
+    // editable/overridable. Every keystroke is still forced to UPPERCASE.
+    let employeeMaster = [];
+    function loadKnownRequesters() {
+      bootCall('getEmployeeMaster', function(employees) {
+        employeeMaster = employees || [];
+        const list = document.getElementById('requesterNameList');
+        const empNames = employeeMaster.map(e => e.name);
+        list.innerHTML = empNames.map(n => '<option value="' + String(n).replace(/"/g, '&quot;') + '">').join('');
+      });
+    }
+
+    function onRequesterNameInput() {
+      const input = document.getElementById('requesterName');
+      const cursor = input.selectionStart;
+      input.value = input.value.toUpperCase();
+      input.setSelectionRange(cursor, cursor); // keep caret position after forcing uppercase
+
+      const typed = input.value.trim();
+      const match = employeeMaster.find(e => e.name === typed);
+      if (match && match.type) {
+        document.getElementById('orderType').value = match.type; // auto-filled, still editable
+        onOrderTypeChange();
+      }
+
+      applyDepartmentFromEmployee(match);
+    }
+
+    // Department auto-fill — when the typed Requester Name matches a known employee that has
+    // a Department on file (Employee Master sheet), the Department field is auto-filled with
+    // that employee's department and locked (read-only) so it can't be changed by mistake.
+    // The dropdown's own Production/Operation options/values are untouched. If the typed name
+    // no longer matches a known employee (or that employee has no department on file), the
+    // field is unlocked again so the requester can pick it manually, same as before this
+    // auto-fill existed.
+    function applyDepartmentFromEmployee(match) {
+      const deptSelect = document.getElementById('department');
+      const hint = document.getElementById('departmentHint');
+      const knownValue = match && match.department &&
+        Array.prototype.some.call(deptSelect.options, function(o) { return o.value === match.department; });
+
+      if (match && knownValue) {
+        deptSelect.value = match.department;
+        deptSelect.disabled = true;
+        hint.style.display = '';
+      } else {
+        deptSelect.disabled = false;
+        hint.style.display = 'none';
+      }
+    }
+
+    // CHANGED (Auto Suggestions removal) — this used to also merge in historical client names
+    // learned from past requests (getKnownClients(), now removed server-side). It now only lists
+    // the manually-configured Client Master entries. Selecting a client that exists in Client
+    // Master still auto-fills its Order Number.
+    let clientMaster = [];
+    function loadKnownClients() {
+      bootCall('getClientMaster', function(masterEntries) {
+        clientMaster = masterEntries || [];
+        const list = document.getElementById('clientNameList');
+        const masterNames = clientMaster.map(e => e.clientName);
+        list.innerHTML = masterNames.map(n => '<option value="' + String(n).replace(/"/g, '&quot;') + '">').join('');
+      });
+    }
+
+    function onClientNameInput() {
+      const typed = document.getElementById('clientName').value.trim();
+      const match = clientMaster.find(e => e.clientName.toLowerCase() === typed.toLowerCase());
+      if (match) document.getElementById('orderNumber').value = match.orderNumber;
+    }
+
+    // REMOVED (Auto Suggestions removal) — Order Number used to auto-suggest from historical
+    // order numbers (getKnownOrderNumbers(), now removed server-side; there is no manually-
+    // configured master list for it). The field itself is unchanged and still required for
+    // submission — it's just plain manual entry now, with no suggestion dropdown.
+    function loadKnownOrderNumbers() {}
+
+    // Populates the manually-configured Module dropdown (getModules()). Unaffected by the
+    // Auto Suggestions removal — this is a fixed admin-maintained list, not an auto-suggestion.
+    function loadModules() {
+      bootCall('getModules', function(modules) {
+        const select = document.getElementById('moduleSelect');
+        (modules || []).forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m; opt.textContent = m;
+          select.appendChild(opt);
+        });
+      });
+    }
+
+    // REMOVED (Auto Suggestions removal) — this used to call the server's getSuggestedMaterials()
+    // (now removed) to show a row of recommended-material chips below the Module dropdown, with
+    // a "+" to add one straight to the cart. The Module dropdown itself is unchanged and still
+    // used to categorize the order; materials are now always added manually via Material Search
+    // or the Customize section, exactly as before this feature existed. Left as a no-op (rather
+    // than removing the function entirely) since onOrderTypeChange() and the form-reset logic
+    // below still call it.
+    function refreshModuleSuggestions() {
+      const box = document.getElementById('moduleSuggestions');
+      if (box) box.innerHTML = '';
+    }
+
+    function loadOrderTypes() {
+      bootCall('getOrderTypes', function(types) {
+        const select = document.getElementById('orderType');
+        select.innerHTML = '<option value="">-- Select order type --</option>';
+        (types || []).forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t; opt.textContent = t;
+          select.appendChild(opt);
+        });
+      }, showError);
+    }
+
+    document.getElementById('hardwareSelect').addEventListener('change', function() { updateMeta('hardware'); });
+    document.getElementById('boardSelect').addEventListener('change', function() { updateMeta('board'); });
+
+    function updateMeta(section) {
+      const selectId = section === 'hardware' ? 'hardwareSelect' : 'boardSelect';
+      const metaId = section === 'hardware' ? 'hardwareMeta' : 'boardMeta';
+      const itemId = document.getElementById(selectId).value;
+      const metaDiv = document.getElementById(metaId);
+      const item = inventory.find(i => String(i.itemId) === String(itemId) && itemSection(i) === section);
+      // Hardware Material: Unit is auto-fetched from the Inventory sheet's Hardware Unit column
+      // and displayed in the (read-only) Unit field — the requester never types/selects it.
+      // Board & Surface Material is unaffected and keeps its manual Unit dropdown as-is.
+      if (section === 'hardware') {
+        document.getElementById('hardwareUnit').value = item ? (item.unit || '') : '';
+      }
+      if (!item) { metaDiv.innerHTML = ''; return; }
+      // BOM STOCK RATE FIX — show the actual applicable batch rate (FIFO head of this item's
+      // Active Stock Batches), not the batch-weighted average, so a newly-added batch at a
+      // different rate never masks what this request will actually be costed at. Falls back to
+      // unitPrice for an item with no batch rows yet (applicableRate is always set by
+      // getInventory(), but the fallback keeps this defensive).
+      const displayRate = (item.applicableRate !== undefined && item.applicableRate !== null) ? item.applicableRate : item.unitPrice;
+      metaDiv.innerHTML =
+        '<span>Category: ' + item.category + '</span>' +
+        '<span>Color: ' + item.color + '</span>' +
+        '<span><b>Available Stock: ' + item.availableQty + '</b></span>' +
+        '<span>Unit Price: ₹' + displayRate.toFixed(2) + '</span>' +
+        (section === 'hardware' && item.unit ? '<span>Unit: ' + item.unit + '</span>' : '') +
+        (item.colorFolder ? '<span>Color Folder: ' + item.colorFolder + '</span>' : '');
+    }
+
+    // ---------------- Optional per-item photo (Customize (As per order) + every individual
+    // material/item add-form). Never required. Upload/preview/remove-before-adding only — once
+    // a line is added to the cart the photo travels with it silently (base64) and is uploaded to
+    // Drive only at final Submit Order, saved against that same Request ID + material.
+    const PHOTO_SECTIONS = ['hardware', 'board', 'outerPlywood', 'innerPlywood', 'outerLaminate', 'innerLaminate', 'customizeAsPerOrder'];
+    const photoState = {}; // prefix -> { base64, mime, name } | absent
+
+    function injectPhotoControls() {
+      PHOTO_SECTIONS.forEach(function(prefix) {
+        const anchor = document.getElementById(prefix + 'PhotoAnchor');
+        if (!anchor) return;
+        anchor.innerHTML =
+          '<div class="photo-optional-wrap">' +
+            '<label class="photo-optional-btn" for="' + prefix + 'PhotoInput">📷 Add Photo (optional)</label>' +
+            '<input type="file" accept="image/*" id="' + prefix + 'PhotoInput" style="display:none;" onchange="handlePhotoSelect(\'' + prefix + '\', this)">' +
+            '<span class="photo-thumb-wrap" id="' + prefix + 'PhotoPreviewWrap" style="display:none;">' +
+              '<img class="photo-thumb" id="' + prefix + 'PhotoPreview" alt="Preview">' +
+              '<span class="photo-filename" id="' + prefix + 'PhotoFilename"></span>' +
+              '<button type="button" class="photo-remove-btn" title="Remove photo" onclick="removePhotoSelection(\'' + prefix + '\')">✕</button>' +
+            '</span>' +
+          '</div>';
+      });
+    }
+
+    // Selecting a new file while one is already attached simply replaces it (same input, same
+    // onchange) — no separate "replace" control needed.
+    function handlePhotoSelect(prefix, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function() {
+        const dataUrl = reader.result; // "data:image/jpeg;base64,AAAA..."
+        photoState[prefix] = { base64: dataUrl.split(',')[1], mime: file.type || 'image/jpeg', name: file.name || (prefix + '.jpg') };
+        document.getElementById(prefix + 'PhotoPreview').src = dataUrl;
+        document.getElementById(prefix + 'PhotoFilename').textContent = file.name || '';
+        document.getElementById(prefix + 'PhotoPreviewWrap').style.display = 'inline-flex';
+      };
+      readImageAsDataURL(reader, file);
+    }
+
+    function removePhotoSelection(prefix) {
+      delete photoState[prefix];
+      const input = document.getElementById(prefix + 'PhotoInput');
+      if (input) input.value = '';
+      const wrap = document.getElementById(prefix + 'PhotoPreviewWrap');
+      if (wrap) wrap.style.display = 'none';
+    }
+
+    function getPhotoPayload(prefix) {
+      const p = photoState[prefix];
+      return p ? { photoBase64: p.base64, photoMime: p.mime, photoName: p.name } : { photoBase64: '', photoMime: '', photoName: '' };
+    }
+
+    function addToCart(section) {
+      const ids = SECTION_FIELD_IDS[section];
+      if (!ids) { showError('Unknown section.'); return; }
+      const selectId = ids.select, qtyId = ids.qty, unitId = ids.unit, metaId = ids.meta;
+
+      const itemId = document.getElementById(selectId).value;
+      const qtyInput = document.getElementById(qtyId);
+      const qty = Number(qtyInput.value);
+      const unit = document.getElementById(unitId).value;
+      // CHANGED (UI-only) — the "board" section now accepts ANY Board & Surface item, including
+      // the Plywood/Laminate categories that used to be reserved for the four Outer/Inner
+      // subsection panels, matching what the Board & Surface dropdown now lists (see
+      // filterInventory()). The four subsection keys still resolve exactly as before, so any
+      // existing code path or cart line using them is unaffected.
+      const item = inventory.find(i => String(i.itemId) === String(itemId) && (
+        section === 'hardware' ? itemSection(i) === 'hardware' :
+        section === 'board' ? itemSection(i) === 'board' :
+        itemMatchesBoardSubsection(i, section)
+      ));
+
+      if (!item) { showError('Select an item first.'); return; }
+      if (!qty || qty <= 0) { showError('Enter a valid quantity.'); return; }
+
+      // Free Service order: suppress costing entirely for every added line.
+      const orderType = document.getElementById('orderType').value;
+      const serviceBilling = document.getElementById('serviceBilling').value;
+      const isFreeService = orderType === 'Service' && serviceBilling === 'Free';
+      // BOM STOCK RATE FIX — stamp the cart line with the actual applicable batch rate (FIFO
+      // head), matching what was just shown in the item's meta line above and what
+      // submitRequest() will independently re-derive server-side. Falls back to unitPrice for
+      // an item with no batch rows yet.
+      const applicableRate = (item.applicableRate !== undefined && item.applicableRate !== null) ? item.applicableRate : item.unitPrice;
+      const effectivePrice = isFreeService ? 0 : applicableRate;
+
+      const existing = cart.find(c => String(c.itemId) === String(itemId) && c.section === section && c.unit === unit);
+      if (existing) existing.qty += qty;
+      else cart.push(Object.assign({ itemId: item.itemId, itemName: item.itemName, category: item.category, color: item.color, qty: qty, unit: unit, unitPrice: effectivePrice, section: section }, getPhotoPayload(section)));
+
+      qtyInput.value = '';
+      document.getElementById(unitId).value = '';
+      document.getElementById(selectId).value = '';
+      document.getElementById(metaId).innerHTML = '';
+      removePhotoSelection(section);
+      hideMsg();
+      renderCart();
+    }
+
+    function removeFromCart(itemId, section) {
+      cart = cart.filter(c => !(String(c.itemId) === String(itemId) && c.section === section));
+      renderCart();
+    }
+
+    // Customize items don't have a unique catalog Item ID, so they're removed by their
+    // position in the cart array instead (unaffected by the inventory-backed removeFromCart above).
+    function removeCustomFromCart(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+    }
+
+    // Customize — manual entry only (Name, Item Specifications, Size, Color); no dropdowns.
+    // Added to the same cart as inventory items, but flagged so submitOrder() sends it to the
+    // backend as a custom line item (see submitRequest() in Code.gs) instead of an inventory lookup.
+    function addCustomToCart() {
+      const name = document.getElementById('customName').value.trim();
+      const color = document.getElementById('customColor').value.trim();
+      const specifications = document.getElementById('customSpec').value.trim();
+      const size = document.getElementById('customSize').value.trim();
+      const qty = Number(document.getElementById('customQty').value);
+      const unit = document.getElementById('customUnit').value.trim();
+
+      if (!name) { showError('Enter a name for the custom item.'); return; }
+      if (!qty || qty <= 0) { showError('Enter a valid quantity for the custom item.'); return; }
+
+      cart.push({
+        custom: true, itemId: 'CUSTOM', itemName: name, color: color, specifications: specifications,
+        size: size, qty: qty, unit: unit, unitPrice: 0, section: 'customize'
+      });
+
+      ['customName', 'customColor', 'customSpec', 'customSize', 'customQty', 'customUnit'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      hideMsg();
+      renderCart();
+    }
+
+    function renderCart() {
+      const body = document.getElementById('cartBody');
+      const emptyDiv = document.getElementById('emptyCart');
+      const table = document.getElementById('cartTable');
+      if (!cart.length) {
+        table.style.display = 'none'; emptyDiv.style.display = 'block';
+        document.getElementById('grandTotal').textContent = '₹0.00';
+        return;
+      }
+      table.style.display = 'table'; emptyDiv.style.display = 'none';
+      let grandTotal = 0;
+      body.innerHTML = cart.map((c, idx) => {
+        // Customize (As per order) lines carry a precomputed total (Sq.Ft./Running Ft. based
+        // math — see addCustomizeToCart()), not the plain Qty × Unit Price used everywhere else.
+        const lineTotal = (c.section === 'customize' && typeof c.total === 'number') ? c.total : (c.qty * c.unitPrice);
+        grandTotal += lineTotal;
+        const tagClass = c.section === 'hardware' ? 'hardware' : (c.section === 'customize' ? 'customize' : 'board');
+        const tagText = SECTION_DISPLAY_LABELS[c.section] || 'Board';
+        const colorPart = c.color ? ' <span style="color:#9ca3af;">(' + c.color + ')</span>' : '';
+        const customizeDetails = [];
+        if (c.section === 'customize') {
+          if (c.specifications) customizeDetails.push('Spec: ' + c.specifications);
+          if (c.size) customizeDetails.push('Size: ' + c.size);
+          if (c.width) customizeDetails.push('Width: ' + c.width);
+          if (c.length) customizeDetails.push('Length: ' + c.length);
+          if (c.sqft) customizeDetails.push('Sq.Ft.: ' + Number(c.sqft).toFixed(2));
+          if (c.runningFeet) customizeDetails.push('Running Ft.: ' + c.runningFeet);
+          if (c.vendorName) customizeDetails.push('Vendor: ' + c.vendorName);
+        }
+        const specPart = customizeDetails.length
+          ? '<div style="font-size:11px;color:#9ca3af;margin-top:2px;">' + customizeDetails.join(' · ') + '</div>'
+          : '';
+        const removeAction = c.section === 'customize'
+          ? 'removeCustomFromCart(' + idx + ')'
+          : ('removeFromCart(\'' + c.itemId + '\', \'' + c.section + '\')');
+        return '<tr>' +
+          '<td data-label="Item"><span class="item-name">' + c.itemName + '</span>' + colorPart + specPart + '</td>' +
+          '<td data-label="Type"><span class="tag ' + tagClass + '">' + tagText + '</span></td>' +
+          '<td class="num" data-label="Qty">' + c.qty + (c.unit ? ' ' + c.unit : '') + '</td>' +
+          '<td class="num" data-label="Unit ₹">₹' + c.unitPrice.toFixed(2) + '</td>' +
+          '<td class="num" data-label="Total ₹">₹' + lineTotal.toFixed(2) + '</td>' +
+          '<td data-label=""><button class="remove-btn" onclick="' + removeAction + '">🗑</button></td>' +
+        '</tr>';
+      }).join('');
+      document.getElementById('grandTotal').textContent = '₹' + grandTotal.toFixed(2);
+    }
+
+    // ADDITIVE — "Clear" button: resets every Basic Details field, the item type/search
+    // selection, and the cart, purely client-side (nothing here touches the server or discards
+    // anything already submitted). Reuses the exact same reset calls the app already makes after
+    // a successful submit (onOrderTypeChange(), refreshModuleSuggestions(), renderCart(),
+    // filterInventory()) so the form ends up in the identical clean state either way.
+    function clearForm() {
+      document.getElementById('requesterName').value = '';
+      document.getElementById('department').value = '';
+      document.getElementById('clientName').value = '';
+      document.getElementById('orderNumber').value = '';
+      document.getElementById('orderType').value = '';
+      onOrderTypeChange(); // hides Service Billing + re-filters inventory for the cleared Order Type
+      document.getElementById('moduleSelect').value = '';
+      refreshModuleSuggestions(); // clears the suggestion chips for the cleared module
+      document.getElementById('materialSearch').value = '';
+      document.getElementById('itemTypeSelect').value = '';
+      switchItemType();
+      document.getElementById('orderRemarks').value = '';
+      cart = [];
+      renderCart();
+      hideMsg();
+      filterInventory();
+    }
+
+    function submitOrder() {
+      const requesterName = document.getElementById('requesterName').value.trim();
+      const department = document.getElementById('department').value.trim();
+      const clientName = document.getElementById('clientName').value.trim();
+      const orderNumber = document.getElementById('orderNumber').value.trim();
+      const orderType = document.getElementById('orderType').value;
+      const serviceBilling = document.getElementById('serviceBilling').value;
+      if (!requesterName) { showError('Please enter your name.'); return; }
+      if (!clientName) { showError('Please enter the client name this order is for.'); return; }
+      if (!orderType) { showError('Please select an order type.'); return; }
+      if (orderType === 'Service' && !serviceBilling) { showError('Please select Paid or Free for this Service order.'); return; }
+      if (!cart.length) { showError('Add at least one item to your order.'); return; }
+
+      const items = cart.map(c => c.custom
+        ? {
+            custom: true, name: c.itemName, color: c.color || '', specifications: c.specifications || '',
+            size: c.size || '', qtyRequested: c.qty, unit: c.unit || '',
+            // Customize (As per order) fields — blank/undefined for the legacy freeform Customize
+            // path (module-suggestion "not in catalog" items), which the server still handles as before.
+            customizeType: c.customizeType || '', width: c.width || '', length: c.length || '',
+            sqft: c.sqft || '', runningFeet: c.runningFeet || '', vendorName: c.vendorName || '',
+            rate: c.customizeType ? c.unitPrice : undefined,
+            // Optional per-item photo — never required. Blank when none was attached.
+            photoBase64: c.photoBase64 || '', photoMime: c.photoMime || '', photoName: c.photoName || ''
+          }
+        : {
+            itemId: c.itemId, qtyRequested: c.qty, unit: c.unit || '',
+            photoBase64: c.photoBase64 || '', photoMime: c.photoMime || '', photoName: c.photoName || ''
+          }
+      );
+      const orderPayload = { requesterName, department, clientName, orderNumber, orderType, serviceBilling, items };
+      hideMsg();
+
+      // DUPLICATE ALERT — checks Client + Order No. + Material + Qty + Requester against
+      // existing requests. Never blocks/deletes on its own: it just asks the requester to
+      // confirm before the same submitRequest() call goes through as usual.
+      google.script.run
+        .withSuccessHandler(function(dupes) {
+          if (dupes && dupes.length) showDuplicateWarning(dupes, orderPayload);
+          else doSubmit(orderPayload);
+        })
+        .withFailureHandler(function() { doSubmit(orderPayload); }) // fail-open: never block submission on a check error
+        .checkForDuplicates(orderPayload);
+    }
+
+    function showDuplicateWarning(dupes, orderPayload) {
+      const lines = dupes.map(d =>
+        d.itemName + ' — Qty ' + d.qty + ' (Order ' + d.requestId + ', ' + d.timestamp + ', status: ' + d.purchaseStatus + ')'
+      ).join('\n');
+      const proceed = window.confirm(
+        '⚠️ REPEAT REQUEST – PLEASE VERIFY\n\nThis matches an earlier request for the same client/order:\n\n' + lines +
+        '\n\nSubmit anyway?'
+      );
+      const m = document.getElementById('msg');
+      m.className = 'dup-warning'; m.style.display = 'block';
+      m.innerHTML = '⚠️ <b>REPEAT REQUEST – PLEASE VERIFY</b><br>' + lines.split('\n').join('<br>');
+      if (proceed) doSubmit(orderPayload);
+    }
+
+    function doSubmit(orderPayload) {
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Submitting…';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false; btn.textContent = 'Submit Request';
+          if (result.success) { showSuccess(result.message); cart = []; renderCart(); loadInventory(); }
+          else showError(result.message);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = 'Submit Request';
+          showError(err.message || 'Something went wrong.');
+        })
+        .submitRequest(orderPayload);
+    }
+
+    function showSuccess(text) { const m = document.getElementById('msg'); m.className = 'success'; m.textContent = text; }
+    function showError(text) { const m = document.getElementById('msg'); m.className = 'error'; m.textContent = typeof text === 'string' ? text : 'Something went wrong.'; }
+    function hideMsg() { const m = document.getElementById('msg'); m.className = ''; m.style.display = 'none'; }
+
+    // History — recent requests (Requester Name, Client Name, Materials Taken), read-only.
+    // Backed by getRequestHistorySummary() in Code.gs, the same function used on the Purchase
+    // Team dashboard's History panel, so both show identical data.
+    function openHistory() {
+      document.getElementById('historyOverlay').classList.add('open');
+      loadHistory();
+    }
+    function closeHistory() {
+      document.getElementById('historyOverlay').classList.remove('open');
+    }
+    function loadHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '<div class="history-empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderHistory(data); })
+        .withFailureHandler(function() { list.innerHTML = '<div class="history-empty">Could not load history.</div>'; })
+        .getRequestHistorySummary(30);
+    }
+    function renderHistory(rows) {
+      const list = document.getElementById('historyList');
+      if (!rows || !rows.length) { list.innerHTML = '<div class="history-empty">No requests yet.</div>'; return; }
+      list.innerHTML = rows.map(r =>
+        '<div class="history-item">' +
+          '<div class="h-title">' + r.requesterName + ' &middot; ' + r.clientName + '</div>' +
+          '<div class="h-sub">' + r.materialsTaken + '</div>' +
+          '<div class="h-sub">' + r.requestId + ' &middot; ' + r.timestamp + '</div>' +
+          '<div class="h-sub"><a href="' + buildBomUrl(r.requestId) + '" target="_blank" style="color:#2563eb;text-decoration:none;font-weight:600;">🖨️ Print BOM</a></div>' +
+        '</div>'
+      ).join('');
+    }
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

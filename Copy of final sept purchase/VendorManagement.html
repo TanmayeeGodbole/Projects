@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f6; margin: 0; padding: 0; color: #1f2937; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px 50px; }
+
+    .dash-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1e40af 100%);
+      color: #fff; padding: 24px 20px 20px; margin-bottom: 22px;
+      box-shadow: 0 4px 18px rgba(15,23,42,0.25);
+    }
+    .dash-header-inner { max-width: 1160px; margin: 0 auto; }
+    .dash-header h1 { font-size: 24px; margin: 0 0 4px; color: #fff; font-weight: 800; letter-spacing: -0.01em; }
+    .dash-header p.subtitle { color: #cbd5e1; font-size: 13px; margin: 0 0 14px; max-width: 640px; line-height: 1.5; }
+    .dash-header .who { font-size: 11.5px; color: #93c5fd; }
+
+    /* Tabs */
+    .tab-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .tab-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #dbe6f6;
+      border-radius: 8px 8px 0 0; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: #eef1f6; color: #111827; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .panel {
+      background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+      border: 1px solid #eef1f6; padding: 20px 22px; margin-bottom: 18px;
+    }
+    .panel-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #111827; margin: 0 0 4px; }
+    .panel-title .badge-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; background: #eff6ff; }
+    .panel-desc { font-size: 12px; color: #6b7280; margin: 0 0 16px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 5px; color: #374151; }
+    input[type=text], input[type=number], input[type=date], input[type=email], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fbfcfe; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    input[readonly] { background: #f3f4f6; color: #4b5563; cursor: not-allowed; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .two-col, .three-col { grid-template-columns: 1fr; } }
+    /* ADDITIVE — Quantity | Unit | Rate | Required Date on each Create Request material line. */
+    .four-col { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 900px) { .four-col { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .four-col { grid-template-columns: 1fr; } }
+    .unit-hint { font-size: 11px; margin-top: 4px; color: #6b7280; min-height: 14px; }
+    .unit-hint.new { color: #1d4ed8; }
+    .unit-hint.warn { color: #b45309; }
+    .unit-hint.err { color: #b91c1c; }
+    input.field-error { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+
+    .btn { padding: 9px 16px; border-radius: 8px; border: none; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #fff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg, #2563eb, #1e40af); }
+    .btn.secondary { background: #f3f4f6; color: #374151; }
+    .btn.send { background: #7c3aed; }
+    .btn.small { padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+
+    .msg { margin-top: 10px; font-size: 12.5px; padding: 9px 12px; border-radius: 8px; display: none; }
+    .msg.success { background: #ecfdf5; color: #047857; display: block; }
+    .msg.error { background: #fef2f2; color: #b91c1c; display: block; }
+
+    /* Vendor table */
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin-top: 6px; }
+    table.data-table th { text-align: left; padding: 8px 10px; font-size: 10.5px; text-transform: uppercase; color: #9ca3af; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    table.data-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    table.data-table tr:hover td { background: #fafbfd; }
+    .empty-row td { text-align: center; color: #9ca3af; padding: 24px; }
+
+    .search-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; flex-wrap: wrap; }
+    .search-row > div { flex: 1; min-width: 220px; }
+
+    .row-remove-btn { background: #fef2f2; color: #b91c1c; border: none; border-radius: 6px; width: 26px; height: 26px; cursor: pointer; font-size: 13px; }
+    .add-row-btn { margin-top: 8px; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .multi-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+    .multi-row input { flex: 1; }
+
+    .btn-row { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Sent requests list */
+    .request-card { background: #f9fafb; border: 1px solid #eef1f6; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+    .request-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+    .request-id { font-weight: 800; color: #111827; font-size: 13.5px; }
+    .request-sub { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+    .request-materials { margin-top: 8px; font-size: 12px; color: #374151; }
+    .request-materials div { padding: 3px 0; border-top: 1px dashed #e5e7eb; }
+    .request-materials div:first-child { border-top: none; }
+
+    /* Vendor history */
+    .history-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: #f9fafb; border: 1px solid #eef1f6; border-radius: 10px; padding: 12px 14px; text-align: center; }
+    .stat-card .stat-value { font-size: 20px; font-weight: 800; color: #111827; }
+    .stat-card .stat-label { font-size: 11px; color: #6b7280; margin-top: 2px; text-transform: uppercase; }
+
+    /* Modal for add/edit vendor */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; z-index: 200; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 30px 14px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; padding: 22px 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+    .modal-box h3 { margin: 0 0 14px; font-size: 16px; color: #111827; }
+    .modal-close-btn { float: right; background: #f3f4f6; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+
+    .empty { text-align: center; color: #9ca3af; padding: 30px; font-size: 13px; }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+  <div class="dash-header">
+    <div class="dash-header-inner">
+      <h1>🤝 Vendor Management</h1>
+      <p class="subtitle">Add vendors and track everything sent to them — reading live from the "Vendor Master" and "Vendor Purchase Requests 2" sheets.</p>
+      <div class="who" id="whoAmI"></div>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabBtn-vendors" onclick="switchTab('vendors')">Vendors</button>
+        <button class="tab-btn" id="tabBtn-sent" onclick="switchTab('sent')">Sent Requests</button>
+        <button class="tab-btn" id="tabBtn-history" onclick="switchTab('history')">Vendor History</button>
+        <button class="tab-btn" id="tabBtn-toprated" onclick="switchTab('toprated')">Top Rated</button>
+        <button class="tab-btn" id="tabBtn-createrequest" onclick="switchTab('createrequest')">Create Request</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- ============ TAB: Vendors (add / edit / search) ============ -->
+    <div class="tab-panel active" id="tab-vendors">
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">🏷️</span>Vendors</div>
+        <p class="panel-desc">Search existing vendors or add a new one. Click a row to edit.</p>
+
+        <div class="search-row">
+          <div>
+            <label for="vendorSearch">Search (Name, Email, Phone, Contact Person, Materials)</label>
+            <input type="text" id="vendorSearch" placeholder="Start typing to filter…" oninput="renderVendorTable()" autocomplete="off">
+          </div>
+          <button class="btn primary" onclick="openVendorModal(null)">+ Add Vendor</button>
+        </div>
+
+        <table class="data-table">
+          <thead><tr><th>Vendor ID</th><th>Name</th><th>Email</th><th>Phone(s)</th><th>Contact Person</th><th>Materials Supplied</th><th>Remarks</th></tr></thead>
+          <tbody id="vendorTableBody"><tr class="empty-row"><td colspan="7">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ TAB: Sent Requests ============ -->
+    <div class="tab-panel" id="tab-sent">
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">📬</span>Sent Requests</div>
+        <p class="panel-desc">Every request logged so far, newest first — read live from the sheet.</p>
+        <button class="btn secondary small" onclick="loadSentRequests()">↻ Refresh</button>
+        <div id="sentRequestsList" style="margin-top:12px;"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ============ TAB: Vendor History ============ -->
+    <div class="tab-panel" id="tab-history">
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">📊</span>Vendor History</div>
+        <p class="panel-desc">Pick a vendor to see everything sent to them, plus any quality ratings on file.</p>
+
+        <label for="historyVendorSelect">Vendor</label>
+        <select id="historyVendorSelect" onchange="loadVendorHistory()"><option value="">-- Select vendor --</option></select>
+
+        <div id="historyContent" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- ============ TAB: Top Rated ============ -->
+    <div class="tab-panel" id="tab-toprated">
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">🏆</span>Top 10 Rated Vendors</div>
+        <p class="panel-desc">Ranked by average Overall Score (Timely Delivery + Quality, both auto-calculated) across every rating on file for them, read live from the "Vendor Ratings" sheet.</p>
+        <button class="btn secondary small" onclick="loadTopRatedVendors()">↻ Refresh</button>
+        <table class="data-table" style="margin-top:12px;">
+          <thead><tr><th>#</th><th>Vendor</th><th>Avg. Overall Score</th><th>Ratings on File</th></tr></thead>
+          <tbody id="topRatedTableBody"><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ TAB: Create Request (NEW, independent module) ============ -->
+    <div class="tab-panel" id="tab-createrequest">
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">🧾</span>Create Request</div>
+        <p class="panel-desc">
+          Submit a new material request to a vendor. Every submission — full vendor details and
+          every material line item bought (name, specification, quantity) — is saved into this
+          same Google Sheet, in one dedicated "New Vendor Requests" tab, and a Purchase Order is
+          generated and stored for that Request ID. This is
+          completely independent of WhatsApp/WABridge and every other module.
+        </p>
+
+        <!-- ADDITIVE — shown only when this tab was opened via "Continue in Vendor Purchase
+             Request" on a Purchase Team "New Material" item. Read-only context from that
+             original Purchase Request; the material line item below is pre-filled and locked
+             to match — Purchase Team only needs to pick a vendor and submit. -->
+        <div id="crHandoffBanner" class="msg" style="display:none; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe;"></div>
+
+        <div class="two-col">
+          <div>
+            <label for="crVendorSelect">Vendor Name *</label>
+            <select id="crVendorSelect" onchange="onCrVendorChange()"><option value="">-- Select vendor --</option></select>
+          </div>
+          <div>
+            <!-- ADDITIVE — internal tracking only: never sent to the vendor, never printed on the
+                 PO (see CreateRequestPO.html, which has no Client Name field at all). -->
+            <label for="crClientSelect">Client Name (internal tracking only)</label>
+            <select id="crClientSelect"><option value="General/Common Purchase">General/Common Purchase</option></select>
+          </div>
+        </div>
+
+        <!-- ADDITIVE — auto-fetched from the selected vendor's Vendor Master record; read-only,
+             never a second manual-entry point for the same details. -->
+        <div class="two-col" style="margin-top:6px;">
+          <div>
+            <label for="crVendorPhone">Vendor Phone</label>
+            <input type="text" id="crVendorPhone" readonly placeholder="Auto-fetched from Vendor Master">
+          </div>
+          <div>
+            <label for="crVendorEmail">Vendor Email</label>
+            <input type="text" id="crVendorEmail" readonly placeholder="Auto-fetched from Vendor Master">
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label for="crVendorAddress">Vendor Address</label>
+            <input type="text" id="crVendorAddress" readonly placeholder="Auto-fetched from Vendor Master">
+          </div>
+          <div>
+            <label for="crVendorGst">Vendor GSTIN</label>
+            <input type="text" id="crVendorGst" readonly placeholder="Auto-fetched from Vendor Master">
+          </div>
+        </div>
+
+        <label style="margin-top:16px;">Material Line Items *</label>
+        <div id="crItemList"></div>
+        <!-- ADDITIVE — shared Unit suggestions for every material line (see loadCrUnits()). -->
+        <datalist id="crUnitOptions"></datalist>
+        <button type="button" class="add-row-btn" id="crAddItemBtn" onclick="addCrItemRow()">+ Add Material</button>
+
+        <label for="crRemarks">Remarks</label>
+        <textarea id="crRemarks" placeholder="Any notes for this request (optional)"></textarea>
+
+        <div class="btn-row">
+          <button class="btn primary" id="crSubmitBtn" onclick="submitCreateRequest()">Submit Request</button>
+        </div>
+        <div class="msg" id="crMsg"></div>
+
+        <div id="crSuccessBox" style="display:none; margin-top:14px;" class="request-card">
+          <div class="request-head">
+            <div>
+              <div class="request-id" id="crSuccessRequestId"></div>
+              <div class="request-sub" id="crSuccessSub">Submitted successfully.</div>
+            </div>
+            <button class="btn secondary small" id="crDownloadPoBtn" onclick="downloadCreateRequestPO(crLastSubmittedId)">📄 View / Download PO</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span class="badge-icon">📋</span>Submitted Requests</div>
+        <p class="panel-desc">Every request created here, newest first — read live from the "New Vendor Requests" tab in this same Google Sheet.</p>
+        <button class="btn secondary small" onclick="loadCreateRequests()">↻ Refresh</button>
+        <div id="crRequestsList" style="margin-top:12px;"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Add/Edit Vendor Modal -->
+  <div class="modal-overlay" id="vendorModalOverlay" onclick="if(event.target===this) closeVendorModal();">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeVendorModal()">Close</button>
+      <h3 id="vendorModalTitle">Add Vendor</h3>
+
+      <label for="vmName">Vendor Name *</label>
+      <input type="text" id="vmName">
+
+      <label for="vmEmail">Email</label>
+      <input type="email" id="vmEmail">
+
+      <label>Phone Numbers *</label>
+      <div id="vmPhoneList"></div>
+      <button type="button" class="add-row-btn" onclick="addVmPhoneRow('')">+ Add Phone Number</button>
+
+      <label for="vmAddress">Address</label>
+      <textarea id="vmAddress"></textarea>
+
+      <div class="two-col">
+        <div><label for="vmContactPerson">Contact Person</label><input type="text" id="vmContactPerson"></div>
+        <div><label for="vmGst">GST/Tax Details</label><input type="text" id="vmGst"></div>
+      </div>
+
+      <label>Materials Supplied</label>
+      <div id="vmMaterialList"></div>
+      <button type="button" class="add-row-btn" onclick="addVmMaterialRow('')">+ Add Material</button>
+
+      <label for="vmRemarks">Remarks</label>
+      <textarea id="vmRemarks"></textarea>
+
+      <div class="btn-row">
+        <button class="btn primary" id="vmSaveBtn" onclick="saveVendor()">Save Vendor</button>
+      </div>
+      <div class="msg" id="vmMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    let vendors = [];
+    let editingVendorId = null;
+    let vmPhoneSeq = 0;
+    let vmMaterialSeq = 0;
+
+    /* ---------------- Tabs ---------------- */
+    function switchTab(name) {
+      ['vendors', 'sent', 'history', 'toprated', 'createrequest'].forEach(function(t) {
+        document.getElementById('tab-' + t).classList.toggle('active', t === name);
+        document.getElementById('tabBtn-' + t).classList.toggle('active', t === name);
+      });
+      if (name === 'sent') loadSentRequests();
+      if (name === 'toprated') loadTopRatedVendors();
+      if (name === 'createrequest') { loadCreateRequests(); if (!crItemSeq) addCrItemRow(); }
+    }
+
+    /* ---------------- Who am I ---------------- */
+    function loadWhoAmI() {
+      google.script.run.withSuccessHandler(function(info) {
+        document.getElementById('whoAmI').textContent = info.email ? ('Signed in as ' + info.email + ' · ' + info.role) : '';
+      }).withFailureHandler(function() {}).getCurrentUserInfo();
+    }
+
+    /* ---------------- Vendors: load / render / search ---------------- */
+    function loadVendors(afterLoad) {
+      google.script.run
+        .withSuccessHandler(function(v) {
+          vendors = v || [];
+          renderVendorTable();
+          populateVendorDropdowns();
+          if (afterLoad) afterLoad();
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('vendorTableBody').innerHTML = '<tr class="empty-row"><td colspan="7">Error loading vendors: ' + (err.message || err) + '</td></tr>';
+        })
+        .getVendors();
+    }
+
+    function renderVendorTable() {
+      const q = document.getElementById('vendorSearch').value.trim().toLowerCase();
+      const filtered = !q ? vendors : vendors.filter(function(v) {
+        const haystacks = [v.vendorName, v.email, v.contactPerson]
+          .concat(v.phones || [])
+          .concat(v.materialsSupplied || []);
+        return haystacks.some(function(f) {
+          return String(f || '').toLowerCase().indexOf(q) !== -1;
+        });
+      });
+
+      const tbody = document.getElementById('vendorTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7">' + (vendors.length ? 'No vendors match your search.' : 'No vendors yet — add the first one.') + '</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function(v) {
+        const phonesText = (v.phones || []).join(', ');
+        const materialsText = (v.materialsSupplied || []).join(', ');
+        return '<tr style="cursor:pointer;" onclick="openVendorModal(\'' + escAttr(v.vendorId) + '\')">' +
+          '<td>' + esc(v.vendorId) + '</td>' +
+          '<td><b>' + esc(v.vendorName) + '</b></td>' +
+          '<td>' + (esc(v.email) || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+          '<td>' + (esc(phonesText) || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+          '<td>' + (esc(v.contactPerson) || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+          '<td>' + (esc(materialsText) || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+          '<td>' + (esc(v.remarks) || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function populateVendorDropdowns() {
+      const opts = '<option value="">-- Select vendor --</option>' +
+        vendors.map(function(v) { return '<option value="' + escAttr(v.vendorId) + '">' + esc(v.vendorName) + '</option>'; }).join('');
+      document.getElementById('historyVendorSelect').innerHTML = opts;
+      // ADDITIVE — Create Request tab's Vendor Name dropdown, backed by the same Vendor Master
+      // list (read-only reuse — Vendor Master itself is never written to from here).
+      const crSelect = document.getElementById('crVendorSelect');
+      if (crSelect) {
+        const selected = crSelect.value;
+        crSelect.innerHTML = opts;
+        if (selected) crSelect.value = selected;
+      }
+    }
+
+    /* ADDITIVE — auto-fetches Phone/Email/Address/GSTIN for the vendor selected in the Create
+       Request tab, straight from Vendor Master. Read-only display; the values are also
+       re-verified server-side (submitCreateRequest() looks the vendor up again by ID) so the
+       stored request always reflects the vendor's actual Vendor Master record. */
+    function onCrVendorChange() {
+      const vendorId = document.getElementById('crVendorSelect').value;
+      const v = vendorId ? vendors.find(function(x) { return x.vendorId === vendorId; }) : null;
+      document.getElementById('crVendorPhone').value = v ? (v.phone || '') : '';
+      document.getElementById('crVendorEmail').value = v ? (v.email || '') : '';
+      document.getElementById('crVendorAddress').value = v ? (v.address || '') : '';
+      document.getElementById('crVendorGst').value = v ? (v.gstDetails || '') : '';
+    }
+
+    /* ---------------- Vendors: add / edit modal ---------------- */
+    function openVendorModal(vendorId) {
+      editingVendorId = vendorId;
+      document.getElementById('vmMsg').style.display = 'none';
+      const v = vendorId ? vendors.find(function(x) { return x.vendorId === vendorId; }) : null;
+      document.getElementById('vendorModalTitle').textContent = v ? 'Edit Vendor' : 'Add Vendor';
+      document.getElementById('vmName').value = v ? v.vendorName : '';
+      document.getElementById('vmEmail').value = v ? v.email : '';
+      document.getElementById('vmAddress').value = v ? v.address : '';
+      document.getElementById('vmContactPerson').value = v ? v.contactPerson : '';
+      document.getElementById('vmGst').value = v ? v.gstDetails : '';
+      document.getElementById('vmRemarks').value = v ? v.remarks : '';
+
+      document.getElementById('vmPhoneList').innerHTML = '';
+      const phones = (v && v.phones && v.phones.length) ? v.phones : [''];
+      phones.forEach(function(p) { addVmPhoneRow(p); });
+
+      document.getElementById('vmMaterialList').innerHTML = '';
+      const materials = (v && v.materialsSupplied && v.materialsSupplied.length) ? v.materialsSupplied : [''];
+      materials.forEach(function(m) { addVmMaterialRow(m); });
+
+      document.getElementById('vendorModalOverlay').classList.add('open');
+    }
+
+    function closeVendorModal() {
+      document.getElementById('vendorModalOverlay').classList.remove('open');
+    }
+
+    /* Dynamic multi-value rows — Phone Numbers / Materials Supplied share the same pattern:
+       one text input + remove button per row, added/removed freely, collected on save. */
+    function addVmPhoneRow(value) {
+      const id = vmPhoneSeq++;
+      const row = document.createElement('div');
+      row.className = 'multi-row';
+      row.id = 'vmPhoneRow-' + id;
+      row.innerHTML =
+        '<input type="text" id="vmPhoneInput-' + id + '" placeholder="e.g. +91 98765 43210" value="' + escAttr(value || '') + '">' +
+        '<button type="button" class="row-remove-btn" onclick="document.getElementById(\'vmPhoneRow-' + id + '\').remove()">✕</button>';
+      document.getElementById('vmPhoneList').appendChild(row);
+    }
+
+    function addVmMaterialRow(value) {
+      const id = vmMaterialSeq++;
+      const row = document.createElement('div');
+      row.className = 'multi-row';
+      row.id = 'vmMaterialRow-' + id;
+      row.innerHTML =
+        '<input type="text" id="vmMaterialInput-' + id + '" placeholder="e.g. Plywood" value="' + escAttr(value || '') + '">' +
+        '<button type="button" class="row-remove-btn" onclick="document.getElementById(\'vmMaterialRow-' + id + '\').remove()">✕</button>';
+      document.getElementById('vmMaterialList').appendChild(row);
+    }
+
+    function collectVmMultiInputs(wrapId) {
+      const wrap = document.getElementById(wrapId);
+      return Array.from(wrap.children)
+        .map(function(row) { return row.querySelector('input').value.trim(); })
+        .filter(Boolean);
+    }
+
+    function saveVendor() {
+      const phones = collectVmMultiInputs('vmPhoneList');
+      const materialsSupplied = collectVmMultiInputs('vmMaterialList');
+      const payload = {
+        vendorName: document.getElementById('vmName').value.trim(),
+        email: document.getElementById('vmEmail').value.trim(),
+        phones: phones,
+        address: document.getElementById('vmAddress').value.trim(),
+        contactPerson: document.getElementById('vmContactPerson').value.trim(),
+        gstDetails: document.getElementById('vmGst').value.trim(),
+        materialsSupplied: materialsSupplied,
+        remarks: document.getElementById('vmRemarks').value.trim()
+      };
+      if (!payload.vendorName) { showMsgIn('vmMsg', 'error', 'Vendor Name is required.'); return; }
+      if (!phones.length) { showMsgIn('vmMsg', 'error', 'Add at least one phone number.'); return; }
+
+      const btn = document.getElementById('vmSaveBtn');
+      btn.disabled = true;
+
+      const onDone = function(result) {
+        btn.disabled = false;
+        showMsgIn('vmMsg', result.success ? 'success' : 'error', result.message);
+        if (result.success) {
+          loadVendors();
+          setTimeout(closeVendorModal, 700);
+        }
+      };
+      const onFail = function(err) {
+        btn.disabled = false;
+        showMsgIn('vmMsg', 'error', err.message || 'Something went wrong.');
+      };
+
+      if (editingVendorId) {
+        google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).updateVendor(editingVendorId, payload);
+      } else {
+        google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).createVendor(payload);
+      }
+    }
+
+    /* ---------------- Sent Requests ---------------- */
+    function loadSentRequests() {
+      const wrap = document.getElementById('sentRequestsList');
+      wrap.innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(requests) {
+          if (!requests || !requests.length) { wrap.innerHTML = '<div class="empty">No requests sent yet.</div>'; return; }
+          wrap.innerHTML = requests.map(function(r) {
+            let requestTotal = 0;
+            const materialsHtml = r.materials.map(function(m) {
+              requestTotal += Number(m.totalAmount) || 0;
+              return '<div>' + esc(m.material) + (m.specification ? ' (' + esc(m.specification) + ')' : '') +
+                ' — ' + esc(m.requiredQty) + ' ' + esc(m.unit || '') +
+                ' @ ' + esc(m.ratePerUnit) + '/unit = <b>' + esc(m.totalAmount) + '</b>' +
+                (m.expectedDate ? ' · Expected: ' + esc(m.expectedDate) : '') + '</div>';
+            }).join('');
+            return '<div class="request-card">' +
+              '<div class="request-head">' +
+                '<div><div class="request-id">' + esc(r.requestId) + '</div>' +
+                  '<div class="request-sub">' + esc(r.vendorName) + ' · ' + esc(r.date) + ' · by ' + esc(r.sentBy) + '</div>' +
+                  '<div class="request-sub">Client (internal): ' + esc(r.clientName || GENERAL_PURCHASE_CLIENT_LABEL_CR) + '</div></div>' +
+                '<button class="btn secondary small" onclick="continueVprToCreateRequest(\'' + escAttr(r.requestId) + '\')">➡ Continue to Create Request</button>' +
+              '</div>' +
+              '<div class="request-materials">' + materialsHtml +
+                '<div style="border-top:1px solid #e5e7eb;padding-top:4px;margin-top:2px;font-weight:700;">Total: ' + (Math.round(requestTotal * 100) / 100) + '</div>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) { wrap.innerHTML = '<div class="empty">Error loading requests: ' + (err.message || err) + '</div>'; })
+        .getVendorPurchaseRequests();
+    }
+
+    // ADDITIVE — "➡ Continue to Create Request": takes one existing Vendor Purchase Request
+    // (Sent Requests) and opens it, fully pre-filled, in the Create Request tab — same vendor,
+    // same every material line item, nothing re-typed. Purely a same-page tab switch + form
+    // pre-fill; it reads that request's data (getVendorPurchaseRequestHandoff(), read-only) but
+    // creates nothing by itself — the user still reviews and clicks "Submit Request" to actually
+    // save it as a new Create Request. Vendor Purchase Requests / Sent Requests themselves are
+    // never modified by this.
+    function continueVprToCreateRequest(requestId) {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (!data) { alert('Could not load Vendor Purchase Request ' + requestId + '.'); return; }
+
+          switchTab('createrequest');
+          document.getElementById('crItemList').innerHTML = '';
+
+          // Vendor — select by ID when that vendor is still on file in Vendor Master, which also
+          // auto-fetches Phone/Email/Address/GSTIN the same way a manual selection would.
+          // Otherwise (vendor since removed from Vendor Master), fall back to whatever
+          // getVendorPurchaseRequestHandoff() already resolved so the details aren't lost.
+          const match = data.vendorId ? vendors.find(function(v) { return v.vendorId === data.vendorId; }) : null;
+          document.getElementById('crVendorSelect').value = match ? match.vendorId : '';
+          if (match) {
+            onCrVendorChange();
+          } else {
+            document.getElementById('crVendorPhone').value = data.vendorContact || '';
+            document.getElementById('crVendorEmail').value = data.vendorEmail || '';
+            document.getElementById('crVendorAddress').value = data.vendorAddress || '';
+            document.getElementById('crVendorGst').value = data.vendorGst || '';
+          }
+
+          const items = data.items || [];
+          if (items.length) { items.forEach(function(it) { addCrItemRow(it); }); } else { addCrItemRow(); }
+
+          // ADDITIVE — carry the original request's Client Name forward if it's still a valid
+          // option; otherwise leave the dropdown at its default (General/Common Purchase) rather
+          // than silently inventing a new option.
+          if (data.clientName) {
+            const clientSelect = document.getElementById('crClientSelect');
+            const hasOption = Array.prototype.some.call(clientSelect.options, function(o) { return o.value === data.clientName; });
+            if (hasOption) clientSelect.value = data.clientName;
+          }
+
+          document.getElementById('crRemarks').value = 'Continued from Vendor Purchase Request ' + data.requestId;
+
+          showMsgIn('crMsg', 'success',
+            'Loaded ' + items.length + ' material(s) from ' + data.requestId + '. Review and click Submit Request to save it.');
+        })
+        .withFailureHandler(function(err) {
+          alert('Could not load Vendor Purchase Request ' + requestId + ': ' + (err.message || err));
+        })
+        .getVendorPurchaseRequestHandoff(requestId);
+    }
+
+    /* ---------------- Vendor History ---------------- */
+    function loadVendorHistory() {
+      const vendorId = document.getElementById('historyVendorSelect').value;
+      const content = document.getElementById('historyContent');
+      if (!vendorId) { content.innerHTML = ''; return; }
+      content.innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(h) {
+          if (!h || !h.vendor) { content.innerHTML = '<div class="empty">Vendor not found.</div>'; return; }
+          const avgText = (h.avgRating === null || h.avgRating === undefined) ? '—' : Number(h.avgRating).toFixed(1);
+          const phonesText = (h.vendor.phones && h.vendor.phones.length) ? h.vendor.phones.join(', ') : '—';
+          const materialsText = (h.vendor.materialsSupplied && h.vendor.materialsSupplied.length) ? h.vendor.materialsSupplied.join(', ') : '—';
+          let html = '<div class="request-sub" style="margin-bottom:10px;">📞 ' + esc(phonesText) + ' &nbsp;·&nbsp; 📦 Supplies: ' + esc(materialsText) + '</div>';
+          html += '<div class="history-stats">' +
+            '<div class="stat-card"><div class="stat-value">' + h.totalRequests + '</div><div class="stat-label">Requests</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + h.totalMaterials + '</div><div class="stat-label">Materials</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + (h.totalAmount || 0) + '</div><div class="stat-label">Total Amount</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + avgText + '</div><div class="stat-label">Avg Rating</div></div>' +
+          '</div>';
+
+          if (h.monthlyTotals && h.monthlyTotals.length) {
+            html += '<h4 style="margin:4px 0 8px;font-size:13px;color:#111827;">Monthly Totals</h4>' +
+              '<table class="data-table" style="margin-bottom:16px;"><thead><tr><th>Month</th><th>Material Lines</th><th>Total Qty</th><th>Total Amount</th></tr></thead><tbody>' +
+              h.monthlyTotals.map(function(mo) {
+                return '<tr><td>' + esc(mo.month) + '</td><td>' + esc(mo.materialLines) + '</td><td>' + esc(mo.totalQty) + '</td><td><b>' + esc(mo.totalAmount) + '</b></td></tr>';
+              }).join('') +
+              '</tbody></table>';
+          }
+
+          if (!h.requests.length) {
+            html += '<div class="empty">No requests sent to this vendor yet.</div>';
+          } else {
+            html += '<h4 style="margin:4px 0 8px;font-size:13px;color:#111827;">Purchases — Material, Qty, Rate &amp; Amount</h4>';
+            html += h.requests.map(function(r) {
+              let requestTotal = 0;
+              const materialsHtml = r.materials.map(function(m) {
+                requestTotal += Number(m.totalAmount) || 0;
+                return '<div>' + esc(m.material) + ' — Qty ' + esc(m.requiredQty) + ' ' + esc(m.unit || '') +
+                  ' @ ' + esc(m.ratePerUnit) + '/unit = <b>' + esc(m.totalAmount) + '</b></div>';
+              }).join('');
+              return '<div class="request-card">' +
+                '<div class="request-head">' +
+                  '<div><div class="request-id">' + esc(r.requestId) + '</div>' +
+                    '<div class="request-sub">' + esc(r.date) + '</div></div>' +
+                '</div>' +
+                '<div class="request-materials">' + materialsHtml +
+                  '<div style="border-top:1px solid #e5e7eb;padding-top:4px;margin-top:2px;font-weight:700;">Total: ' + (Math.round(requestTotal * 100) / 100) + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+          }
+
+          if (h.ratings.length) {
+            html += '<h4 style="margin:16px 0 8px;font-size:13px;color:#111827;">Ratings on file</h4>';
+            html += h.ratings.map(function(r) {
+              return '<div class="request-card"><div class="request-sub">' + esc(r.date) + ' · GRN ' + esc(r.grnId) +
+                ' · Score: <b>' + esc(r.overallScore) + '</b></div>' +
+                (r.remarks ? '<div class="request-materials"><div>' + esc(r.remarks) + '</div></div>' : '') +
+              '</div>';
+            }).join('');
+          }
+
+          content.innerHTML = html;
+        })
+        .withFailureHandler(function(err) { content.innerHTML = '<div class="empty">Error loading history: ' + (err.message || err) + '</div>'; })
+        .getVendorHistory(vendorId);
+    }
+
+    /* ---------------- Top Rated ---------------- */
+    function loadTopRatedVendors() {
+      const tbody = document.getElementById('topRatedTableBody');
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Loading…</td></tr>';
+      google.script.run
+        .withSuccessHandler(function(list) {
+          list = list || [];
+          if (!list.length) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No vendor ratings on file yet — ratings are captured from GRN Check.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list.map(function(v, i) {
+            return '<tr>' +
+              '<td>' + (i + 1) + '</td>' +
+              '<td><b>' + esc(v.vendorName) + '</b></td>' +
+              '<td>⭐ ' + esc(v.avgScore) + '</td>' +
+              '<td>' + esc(v.ratingCount) + '</td>' +
+            '</tr>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) {
+          tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Error loading ratings: ' + (err.message || err) + '</td></tr>';
+        })
+        .getTopRatedVendors(10);
+    }
+
+    /* ---------------- Helpers ---------------- */
+    function showMsgIn(id, cls, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg ' + cls;
+      el.textContent = text;
+      el.style.display = 'block';
+    }
+    function esc(s) {
+      return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function escAttr(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    /* ---------------- Create Request (NEW, independent module) ---------------- */
+    var crItemSeq = 0;
+    var crLastSubmittedId = null;
+    // ADDITIVE — set only while continuing a Purchase Team "New Material" item's "Continue in
+    // Vendor Purchase Request" hand-off (see applyCreateRequestHandoffFromUrl() below); carried
+    // through on submit as payload.sourceRequestId so the new request stays linked back to the
+    // exact original Purchase Request. Cleared after a successful submit.
+    var crSourceRequestId = '';
+
+    // ADDITIVE — Category values match Inventory's own "Material Type" tagging exactly (see
+    // MATERIAL_TYPE_HARDWARE / MATERIAL_TYPE_BOARD_SURFACE in Code.gs) so filtering below is a
+    // straight equality check; only the dropdown's visible label reads "Surface & Board Material"
+    // per request.
+    const MATERIAL_TYPE_HARDWARE_CR = 'Hardware';
+    const MATERIAL_TYPE_BOARD_SURFACE_CR = 'Board & Surface Material';
+    // ADDITIVE — "Others" category: for materials that aren't in Inventory at all (sofa sets,
+    // cushions, etc.). This value is NOT one of Inventory's own Material Type tags (unlike the
+    // two above) — it only ever exists inside this dropdown, purely to switch the Material/Item
+    // Name field from "pick from live Inventory" to "type anything by hand". It is never sent to
+    // the server (collectCrItems() below never reads Category at all, exactly as before — the
+    // existing "New Vendor Requests" sheet has no Category column and none is added), so nothing
+    // about the save path, PO generation, or any other category's behavior changes.
+    const MATERIAL_TYPE_OTHERS_CR = 'Others';
+
+    // Live Inventory items (never hardcoded) — loaded once at page load by loadCrInventory()
+    // below, same pattern as the `vendors` array. Re-used by every Material Line Item row.
+    let crInventory = [];
+    // FIX — per-row map of the EXACT label -> Inventory item this row's Material datalist is
+    // currently offering (rebuilt every time onCrCategoryChange() runs for that row). Lets
+    // onCrMaterialChange() resolve a picked option back to the one item that text actually came
+    // from, even when two live items share the same underlying Item Name/Category/Color-or-Unit
+    // label (see onCrCategoryChange/onCrMaterialChange below).
+    let crRowLabelMaps = {};
+    function loadCrInventory() {
+      google.script.run
+        .withSuccessHandler(function(items) { crInventory = items || []; })
+        .withFailureHandler(function() { crInventory = []; })
+        .getInventory();
+    }
+
+    // ADDITIVE — Client Name dropdown (internal tracking only — see submitCreateRequest()).
+    // Populated from the existing Client Master (getClientMaster(), already used by the
+    // Requester form's own Client dropdown — read-only here, never modified), deduplicated down
+    // to unique client names since Client Master has one row per Order Number. "General/Common
+    // Purchase" always stays the first option and the default, for a purchase that isn't tied to
+    // one specific client.
+    const GENERAL_PURCHASE_CLIENT_LABEL_CR = 'General/Common Purchase';
+    function loadCrClients() {
+      google.script.run
+        .withSuccessHandler(function(rows) {
+          const select = document.getElementById('crClientSelect');
+          const names = Array.from(new Set((rows || []).map(function(r) { return String(r.clientName || '').trim(); }).filter(Boolean))).sort();
+          select.innerHTML = '<option value="' + GENERAL_PURCHASE_CLIENT_LABEL_CR + '">' + GENERAL_PURCHASE_CLIENT_LABEL_CR + '</option>' +
+            names.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+        })
+        .withFailureHandler(function() {})
+        .getClientMaster();
+    }
+
+    // Per request — the Material field is Item Name + Category + Color/Unit, all fetched
+    // automatically from Inventory (never typed/composed by hand). Color/Unit is whichever of
+    // the two that item actually has (Board & Surface Material rows carry a Color; Hardware rows
+    // carry a Unit) — never both, and omitted entirely if the item has neither on file.
+    function crMaterialLabel(item) {
+      return [item.itemName, item.category, (item.color || item.unit || '')]
+        .map(function(p) { return String(p || '').trim(); })
+        .filter(Boolean)
+        .join(' — ');
+    }
+
+    // ADDITIVE — `prefill` (optional) = { material, specification, quantity, rate, requiredDate }.
+    // Used by continueVprToCreateRequest() below to populate one row per material line item
+    // carried over from an existing Vendor Purchase Request; every other call site (the manual
+    // "+ Add Material" button) still calls this with no argument and gets a blank row exactly as
+    // before.
+    function addCrItemRow(prefill) {
+      prefill = prefill || {};
+      const id = crItemSeq++;
+      const row = document.createElement('div');
+      row.className = 'request-card';
+      row.id = 'crItemRow-' + id;
+      row.innerHTML =
+        '<div class="two-col">' +
+          '<div><label>Category *</label><select id="crCategory-' + id + '" onchange="onCrCategoryChange(' + id + ')">' +
+            '<option value="">-- Select category --</option>' +
+            '<option value="' + escAttr(MATERIAL_TYPE_HARDWARE_CR) + '">Hardware</option>' +
+            '<option value="' + escAttr(MATERIAL_TYPE_BOARD_SURFACE_CR) + '">Surface &amp; Board Material</option>' +
+            '<option value="' + escAttr(MATERIAL_TYPE_OTHERS_CR) + '">Others</option>' +
+          '</select></div>' +
+          // Searchable Material/Item Name — same <input list> + <datalist> pattern already used
+          // elsewhere in this app (e.g. Requester form's Material Search). Disabled until a
+          // Category is chosen, then filled live from Inventory (see onCrCategoryChange below) —
+          // never a hardcoded list.
+          '<div><label>Material / Item Name *</label>' +
+            '<input type="text" id="crMaterial-' + id + '" list="crMaterialList-' + id + '" placeholder="Select a category first" autocomplete="off" disabled onchange="onCrMaterialChange(' + id + ')">' +
+            '<datalist id="crMaterialList-' + id + '"></datalist>' +
+            // ADDITIVE — not shown to the user; holds the live Inventory Item ID once the
+            // Material above is matched to a real Inventory item (see onCrMaterialChange below).
+            // This is what lets GRN Final Approval later link straight back to Inventory by ID
+            // instead of re-matching by name. Left blank for a free-text/"Customize" material
+            // that has no Inventory match — nothing about that existing behavior changes.
+            '<input type="hidden" id="crItemId-' + id + '">' +
+          '</div>' +
+        '</div>' +
+        '<div class="two-col">' +
+          '<div><label>Specification</label><input type="text" id="crSpec-' + id + '" placeholder="e.g. BWP grade"></div>' +
+          '<div></div>' +
+        '</div>' +
+        '<div class="four-col">' +
+          '<div><label>Quantity *</label><input type="number" id="crQty-' + id + '" min="0" step="any"></div>' +
+          // ADDITIVE — required Unit, beside Quantity. Searchable (type to filter) list of every unit
+          // already used in purchase/material records; anything new can be typed and is saved with
+          // this request, so it is offered next time. Pre-filled from the Inventory item's own unit
+          // when a Material is picked (see onCrMaterialChange) — kept editable.
+          '<div><label>Unit *</label><input type="text" id="crUnit-' + id + '" list="crUnitOptions" placeholder="Search or type a unit" autocomplete="off" maxlength="30" oninput="onCrUnitInput(' + id + ')" onchange="onCrUnitChange(' + id + ')">' +
+            '<div class="unit-hint" id="crUnitHint-' + id + '"></div></div>' +
+          // Rate is auto-fetched from Inventory the moment a Material is selected (see
+          // onCrMaterialChange below) — left editable so it can still be corrected by hand.
+          '<div><label>Rate *</label><input type="number" id="crRate-' + id + '" min="0" step="any" placeholder="Auto-fetched from Inventory">' +
+            // ADDITIVE — same unit-hint style already used for crUnitHint above; warns when
+            // Inventory has no valid price on file instead of silently stamping ₹0.
+            '<div class="unit-hint" id="crRateHint-' + id + '"></div></div>' +
+          '<div><label>Required Date</label><input type="date" id="crReqDate-' + id + '"></div>' +
+        '</div>' +
+        '<div class="btn-row"><button type="button" class="row-remove-btn" style="width:auto;padding:6px 12px;" onclick="document.getElementById(\'crItemRow-' + id + '\').remove()">✕ Remove Material</button></div>';
+      document.getElementById('crItemList').appendChild(row);
+
+      // Set values as DOM properties (not baked into the HTML string above) so a material name/
+      // specification containing a quote or special character can never break the markup.
+      if (prefill.material) {
+        document.getElementById('crMaterial-' + id).value = prefill.material;
+        // ADDITIVE — if the source line already carried a live Inventory Item ID (e.g.
+        // "Continue to Create Request" from an existing Vendor Purchase Request), look it up by
+        // ID directly — exact, and immune to any name/spelling drift — instead of guessing by
+        // name. Only when there's no carried ID does this fall back to the previous best-effort
+        // name guess below.
+        const byId = prefill.inventoryItemId
+          ? crInventory.find(function(it) { return String(it.itemId) === String(prefill.inventoryItemId); })
+          : null;
+        // Best-effort only: if this carried-over material matches an Inventory item by name,
+        // auto-select its Category so the searchable dropdown/Rate auto-fetch are ready to use
+        // immediately. If nothing matches, the material name is still kept exactly as carried
+        // over (just left disabled until a Category is picked by hand) — nothing is lost.
+        const guess = byId || crInventory.find(function(it) { return String(it.itemName || '').trim().toLowerCase() === String(prefill.material).trim().toLowerCase(); });
+        if (guess) {
+          document.getElementById('crCategory-' + id).value = guess.materialType;
+          onCrCategoryChange(id);
+          document.getElementById('crMaterial-' + id).value = prefill.material;
+          document.getElementById('crItemId-' + id).value = guess.itemId;
+        }
+      }
+      if (prefill.specification) document.getElementById('crSpec-' + id).value = prefill.specification;
+      if (prefill.quantity) document.getElementById('crQty-' + id).value = prefill.quantity;
+      if (prefill.unit) { document.getElementById('crUnit-' + id).value = prefill.unit; onCrUnitChange(id); }
+      if (prefill.rate) document.getElementById('crRate-' + id).value = prefill.rate;
+      if (prefill.requiredDate) document.getElementById('crReqDate-' + id).value = prefill.requiredDate;
+    }
+
+    // Rebuilds one row's searchable Material datalist from live Inventory, filtered to the
+    // Category just picked — never a hardcoded list, always whatever Inventory currently has.
+    // Each option is the full "Item Name — Category — Color/Unit" label (see crMaterialLabel
+    // above) so the two rows are told apart the moment they're chosen.
+    function onCrCategoryChange(id) {
+      const category = document.getElementById('crCategory-' + id).value;
+      const materialInput = document.getElementById('crMaterial-' + id);
+      const list = document.getElementById('crMaterialList-' + id);
+      const rateInput = document.getElementById('crRate-' + id);
+      list.innerHTML = '';
+      // The hidden Inventory Item ID link only ever makes sense for a real Inventory match —
+      // clear it on every category change so switching away from Hardware/Surface & Board Material
+      // (or into/out of Others) never leaves a stale link behind.
+      document.getElementById('crItemId-' + id).value = '';
+      crRowLabelMaps[id] = {};
+      clearCrRateHint(id);
+      if (!category) {
+        materialInput.disabled = true;
+        materialInput.placeholder = 'Select a category first';
+        rateInput.placeholder = 'Auto-fetched from Inventory';
+        return;
+      }
+      // ADDITIVE — "Others": not an Inventory Material Type, so there is nothing to look up —
+      // leave the Material field as free text (no datalist, no disabling) so sofa sets, cushions,
+      // or anything else not carried in Inventory can be typed in directly. Quantity, Rate and
+      // Required Date all stay the same plain inputs they already are for every other category;
+      // Rate simply isn't auto-fetched since there's no Inventory item to fetch it from.
+      if (category === MATERIAL_TYPE_OTHERS_CR) {
+        materialInput.disabled = false;
+        materialInput.placeholder = 'Enter material/item name (e.g. Sofa Set, Cushion)';
+        rateInput.placeholder = 'Enter rate manually';
+        return;
+      }
+      const matches = crInventory.filter(function(it) { return it.materialType === category; });
+      // FIX — two different live Inventory items (different Item ID, often a different rate) can
+      // legitimately share the exact same display label (same Item Name/Category/Color-or-Unit —
+      // e.g. two batches of the same laminate at different rates). Disambiguate ONLY the labels
+      // that actually collide by appending that item's own Item ID — a non-colliding item's label
+      // is completely unchanged. crRowLabelMaps[id] remembers exactly which item each option text
+      // on THIS row currently means, so onCrMaterialChange() below can never guess wrong.
+      const labelCounts = {};
+      matches.forEach(function(it) {
+        const base = crMaterialLabel(it);
+        labelCounts[base] = (labelCounts[base] || 0) + 1;
+      });
+      const rowMap = {};
+      const optionLabels = matches.map(function(it) {
+        const base = crMaterialLabel(it);
+        const label = labelCounts[base] > 1 ? (base + ' [ID: ' + it.itemId + ']') : base;
+        rowMap[label] = it;
+        return label;
+      });
+      crRowLabelMaps[id] = rowMap;
+      list.innerHTML = optionLabels.map(function(label) {
+        return '<option value="' + escAttr(label) + '"></option>';
+      }).join('');
+      materialInput.disabled = false;
+      materialInput.placeholder = 'Start typing to search…';
+      rateInput.placeholder = 'Auto-fetched from Inventory';
+    }
+
+    // ADDITIVE — same style as updateCrUnitHint()'s warn/err classes on the "unit-hint" element,
+    // reused here for the Rate field. Cleared on every category change and on a successful match.
+    function clearCrRateHint(id) {
+      const hint = document.getElementById('crRateHint-' + id);
+      if (hint) { hint.className = 'unit-hint'; hint.textContent = ''; }
+    }
+    function showCrRateHint(id, text) {
+      const hint = document.getElementById('crRateHint-' + id);
+      if (hint) { hint.className = 'unit-hint warn'; hint.textContent = text; }
+    }
+
+    // Fires when a Material is actually selected/committed (picked from the datalist, or typed
+    // and confirmed) — auto-fetches that item's Unit Price from Inventory into the Rate field.
+    // Matched against the same "Item Name — Category — Color/Unit" label the datalist offered
+    // (see crMaterialLabel above), so two items sharing a name but different Color/Unit can never
+    // be confused with each other. No match (e.g. still mid-typing) simply leaves Rate as-is
+    // rather than guessing a value.
+    function onCrMaterialChange(id) {
+      const category = document.getElementById('crCategory-' + id).value;
+      const name = document.getElementById('crMaterial-' + id).value.trim();
+      // ADDITIVE — the hidden Inventory Item ID link (see crItemId-<id> above) only ever reflects
+      // the CURRENTLY selected text. Clear it first so a match found below is the only way it
+      // gets (re)populated — if the text was hand-edited after a pick and no longer matches
+      // anything, the line correctly reverts to unlinked (free-text) rather than keeping a stale
+      // link to whatever was previously selected.
+      document.getElementById('crItemId-' + id).value = '';
+      clearCrRateHint(id);
+      // "Others" is always free-text/manual (see onCrCategoryChange above) — never attempt an
+      // Inventory match for it, so Rate is left exactly as the user typed it.
+      if (!category || !name || category === MATERIAL_TYPE_OTHERS_CR) return;
+      // FIX — resolve against the EXACT label map this row's datalist just offered (built in
+      // onCrCategoryChange above), not a fresh text scan of crInventory — so a picked option can
+      // only ever resolve back to the one item that text actually came from, even when two items
+      // share the same underlying name/category/color (see onCrCategoryChange's disambiguation).
+      const rowMap = crRowLabelMaps[id] || {};
+      let match = rowMap[name];
+      if (!match) {
+        // Fallback for text typed by hand that doesn't exactly match a current datalist option —
+        // only trusted when exactly ONE live item matches; two or more candidates are left
+        // unmatched rather than silently guessing (same rule already used for the "Continue to
+        // Create Request" hand-off elsewhere on this page).
+        const candidates = crInventory.filter(function(it) {
+          return it.materialType === category && crMaterialLabel(it).toLowerCase() === name.toLowerCase();
+        });
+        if (candidates.length === 1) match = candidates[0];
+      }
+      if (match) {
+        // FIX — missing/zero/invalid price safety: never silently stamp a ₹0 (or non-numeric)
+        // rate as if it were a real price — leave Rate blank and warn instead, same as a genuine
+        // "no valid price on file" case.
+        const price = Number(match.unitPrice);
+        if (isFinite(price) && price > 0) {
+          document.getElementById('crRate-' + id).value = price;
+        } else {
+          document.getElementById('crRate-' + id).value = '';
+          showCrRateHint(id, 'Inventory has no valid price on file for this item — enter the vendor\'s rate manually.');
+        }
+        document.getElementById('crItemId-' + id).value = match.itemId;
+        // ADDITIVE — default the Unit to the unit Inventory keeps this item in (only when the user
+        // hasn't chosen one, or the current one was itself auto-filled), so GRN → Inventory units agree.
+        const unitInput = document.getElementById('crUnit-' + id);
+        if (match.unit && (!unitInput.value.trim() || unitInput.getAttribute('data-auto') === '1')) {
+          unitInput.value = match.unit;
+          unitInput.setAttribute('data-auto', '1');
+        }
+      }
+      onCrUnitChange(id);
+    }
+
+    /* ---------------- ADDITIVE — Unit field ---------------- */
+    // Suggestions = every unit already used across Requests, New Vendor Requests, GRN, Inventory,
+    // Material Details, Product Master, Return & Damage and vendor records, plus the standard list
+    // (getCreateRequestUnitOptions() in CreateRequest.gs). Reloaded after each successful submit so
+    // a newly typed unit is offered straight away.
+    let crUnitOptions = [];
+    const CR_FALLBACK_UNITS = ['Nos', 'Piece', 'Set', 'Pair', 'Box', 'Packet', 'Sheet', 'Sq. Ft.', 'Running Ft.', 'Metre', 'Inch', 'Kg', 'Litre', 'Bundle'];
+    function crUnitKey(u) { return String(u || '').trim().toLowerCase().replace(/[\s.]+/g, ''); }
+    function renderCrUnitOptions() {
+      document.getElementById('crUnitOptions').innerHTML = crUnitOptions.map(function(o) {
+        const label = o.sameAs ? ('same as ' + o.sameAs) : (o.uses > 1 ? 'used ' + o.uses + '×' : '');
+        return '<option value="' + esc(o.unit).replace(/"/g, '&quot;') + '"' + (label ? ' label="' + esc(label).replace(/"/g, '&quot;') + '"' : '') + '></option>';
+      }).join('');
+    }
+    function loadCrUnits() {
+      google.script.run
+        .withSuccessHandler(function(opts) { crUnitOptions = opts || []; renderCrUnitOptions(); })
+        .withFailureHandler(function() {
+          if (!crUnitOptions.length) { crUnitOptions = CR_FALLBACK_UNITS.map(function(u) { return { unit: u, uses: 0 }; }); renderCrUnitOptions(); }
+        })
+        .getCreateRequestUnitOptions();
+    }
+    function findCrUnitOption(value) {
+      const k = crUnitKey(value);
+      return k ? crUnitOptions.find(function(o) { return crUnitKey(o.unit) === k; }) : null;
+    }
+    function crInventoryItemFor(id) {
+      const itemId = (document.getElementById('crItemId-' + id) || {}).value;
+      return itemId ? crInventory.find(function(it) { return String(it.itemId) === String(itemId); }) : null;
+    }
+    function onCrUnitInput(id) {
+      const input = document.getElementById('crUnit-' + id);
+      input.removeAttribute('data-auto');
+      input.classList.remove('field-error');
+      updateCrUnitHint(id);
+    }
+    // On commit: snap a case/spacing/dot variant to the established spelling ("piece" -> "PIECE").
+    function onCrUnitChange(id) {
+      const input = document.getElementById('crUnit-' + id);
+      if (!input) return;
+      input.value = input.value.replace(/\s+/g, ' ').trim();
+      const opt = findCrUnitOption(input.value);
+      if (opt) input.value = opt.unit;
+      updateCrUnitHint(id);
+    }
+    function updateCrUnitHint(id) {
+      const input = document.getElementById('crUnit-' + id), hint = document.getElementById('crUnitHint-' + id);
+      if (!input || !hint) return;
+      const v = input.value.trim();
+      const inv = crInventoryItemFor(id);
+      hint.className = 'unit-hint';
+      if (!v) { hint.textContent = ''; return; }
+      if (inv && inv.unit && crUnitKey(inv.unit) !== crUnitKey(v)) {
+        hint.className = 'unit-hint warn';
+        hint.textContent = 'Inventory keeps this item in ' + inv.unit + ' — a different unit must be adjusted manually after GRN.';
+        return;
+      }
+      if (!findCrUnitOption(v)) { hint.className = 'unit-hint new'; hint.textContent = 'New unit — it will be saved for future selection.'; return; }
+      hint.textContent = '';
+    }
+
+    function collectCrItems() {
+      const wrap = document.getElementById('crItemList');
+      const items = [];
+      Array.from(wrap.children).forEach(function(row) {
+        const idSuffix = row.id.replace('crItemRow-', '');
+        const material = document.getElementById('crMaterial-' + idSuffix).value.trim();
+        const specification = document.getElementById('crSpec-' + idSuffix).value.trim();
+        const quantity = document.getElementById('crQty-' + idSuffix).value;
+        const rate = document.getElementById('crRate-' + idSuffix).value;
+        const requiredDate = document.getElementById('crReqDate-' + idSuffix).value;
+        const inventoryItemId = document.getElementById('crItemId-' + idSuffix).value.trim();
+        // ADDITIVE — required Unit for this line (see crUnit-<id>).
+        const unitEl = document.getElementById('crUnit-' + idSuffix);
+        const unit = unitEl ? unitEl.value.replace(/\s+/g, ' ').trim() : '';
+        // ADDITIVE — the Category dropdown's value (Hardware / Board & Surface Material /
+        // Others) is now also sent to the server as `materialType`, so GRN Final Approval can
+        // correctly classify a brand-new Inventory item auto-created from this request's
+        // eventual GRN when it has no existing Inventory match (see
+        // applyAcceptedQtyToInventory_()/resolveNewInventoryMaterialType_() in Code.gs).
+        // Previously this value never left the browser at all — nothing that already reads
+        // `collectCrItems()`'s returned items breaks, since this is a new, additional field.
+        const materialType = document.getElementById('crCategory-' + idSuffix).value;
+        if (!material && !quantity) return; // skip a fully-blank row
+        items.push({ material: material, specification: specification, quantity: quantity, unit: unit, rate: rate, requiredDate: requiredDate, inventoryItemId: inventoryItemId, materialType: materialType, _rowId: idSuffix });
+      });
+      return items;
+    }
+
+    function submitCreateRequest() {
+      const vendorId = document.getElementById('crVendorSelect').value;
+      const v = vendorId ? vendors.find(function(x) { return x.vendorId === vendorId; }) : null;
+      const payload = {
+        vendorId: vendorId,
+        vendorName: v ? v.vendorName : '',
+        vendorContact: v ? v.phone : '',
+        vendorEmail: v ? v.email : '',
+        vendorAddress: v ? v.address : '',
+        vendorGst: v ? v.gstDetails : '',
+        // ADDITIVE — internal tracking only (see crClientSelect above); never sent to the vendor.
+        clientName: document.getElementById('crClientSelect').value || GENERAL_PURCHASE_CLIENT_LABEL_CR,
+        remarks: document.getElementById('crRemarks').value.trim(),
+        items: collectCrItems(),
+        sourceRequestId: crSourceRequestId || ''
+      };
+      if (!payload.vendorId) { showMsgIn('crMsg', 'error', 'Please select a vendor.'); return; }
+      if (!payload.items.length) { showMsgIn('crMsg', 'error', 'Add at least one material line item (name + quantity).'); return; }
+      // ADDITIVE — Unit is required on every material line.
+      const missingUnit = payload.items.filter(function(it) { return !it.unit; });
+      if (missingUnit.length) {
+        missingUnit.forEach(function(it) {
+          const el = document.getElementById('crUnit-' + it._rowId);
+          if (el) el.classList.add('field-error');
+          const h = document.getElementById('crUnitHint-' + it._rowId);
+          if (h) { h.className = 'unit-hint err'; h.textContent = 'Select or type a unit.'; }
+        });
+        const first = document.getElementById('crUnit-' + missingUnit[0]._rowId);
+        if (first) first.focus();
+        showMsgIn('crMsg', 'error', 'Select a Unit for every material line (' + missingUnit.length + ' missing).');
+        return;
+      }
+      payload.items.forEach(function(it) { delete it._rowId; });
+
+      const btn = document.getElementById('crSubmitBtn');
+      btn.disabled = true;
+      document.getElementById('crSuccessBox').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false;
+          showMsgIn('crMsg', result.success ? 'success' : 'error', result.message);
+          if (result.success) {
+            crLastSubmittedId = result.requestId;
+            document.getElementById('crSuccessRequestId').textContent = result.requestId;
+            document.getElementById('crSuccessSub').textContent = 'Submitted successfully — PO ' + (result.poNumber || '') + ' generated' + (result.poPdfLink ? ' (PDF ready)' : '') + '.';
+            document.getElementById('crSuccessBox').style.display = 'block';
+            // Reset the form for the next request.
+            document.getElementById('crVendorSelect').value = '';
+            onCrVendorChange();
+            document.getElementById('crClientSelect').value = GENERAL_PURCHASE_CLIENT_LABEL_CR;
+            document.getElementById('crRemarks').value = '';
+            document.getElementById('crItemList').innerHTML = '';
+            addCrItemRow();
+            resetCreateRequestHandoff();
+            loadCreateRequests();
+            loadCrUnits(); // a newly typed unit is offered from now on
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          showMsgIn('crMsg', 'error', err.message || 'Something went wrong.');
+        })
+        .submitCreateRequest(payload);
+    }
+
+    function downloadCreateRequestPO(requestId) {
+      if (!requestId) return;
+      google.script.run
+        .withSuccessHandler(function(webAppUrl) {
+          window.open(webAppUrl + '?page=createrequestpo&id=' + encodeURIComponent(requestId), '_blank');
+        })
+        .withFailureHandler(function() {
+          window.open('?page=createrequestpo&id=' + encodeURIComponent(requestId), '_blank');
+        })
+        .getWebAppUrl();
+    }
+
+    // ADDITIVE — the ACTUAL PDF file for this PO (see generateCreateRequestPoPdfBlob_() in
+    // CreateRequest.gs), stored in Drive at submit time. If a request was submitted before this
+    // feature existed (poPdfLink blank), this generates it on demand the first time it's clicked
+    // and caches the result — every subsequent click just opens the same stored PDF.
+    function downloadCreateRequestPdf(requestId, existingUrl) {
+      if (!requestId) return;
+      if (existingUrl) { window.open(existingUrl, '_blank'); return; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success && res.url) { window.open(res.url, '_blank'); loadCreateRequests(); }
+          else alert('Could not generate PDF: ' + (res && res.message ? res.message : 'unknown error'));
+        })
+        .withFailureHandler(function(err) { alert('Could not generate PDF: ' + (err && err.message ? err.message : err)); })
+        .regenerateCreateRequestPoPdf(requestId);
+    }
+
+    function loadCreateRequests() {
+      const wrap = document.getElementById('crRequestsList');
+      wrap.innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(requests) {
+          if (!requests || !requests.length) { wrap.innerHTML = '<div class="empty">No requests created yet.</div>'; return; }
+          wrap.innerHTML = requests.map(function(r) {
+            const materialsHtml = (r.items || []).map(function(m) {
+              return '<div>' + esc(m.material) + (m.specification ? ' (' + esc(m.specification) + ')' : '') +
+                ' — ' + esc(m.quantity) + (m.unit ? ' ' + esc(m.unit) : '') + ' @ ' + esc(m.rate) + ' = <b>' + esc(m.amount) + '</b>' +
+                (m.requiredDate ? ' · Required: ' + esc(m.requiredDate) : '') + '</div>';
+            }).join('');
+            const vendorBits = [r.vendorContact, r.vendorEmail].filter(Boolean).join(' · ');
+            return '<div class="request-card">' +
+              '<div class="request-head">' +
+                '<div><div class="request-id">' + esc(r.requestId) + (r.poNumber ? ' · ' + esc(r.poNumber) : '') + '</div>' +
+                  '<div class="request-sub">' + esc(r.vendorName) + (vendorBits ? ' · ' + esc(vendorBits) : '') + ' · ' + esc(r.timestamp) + '</div>' +
+                  '<div class="request-sub">Client (internal): ' + esc(r.clientName || GENERAL_PURCHASE_CLIENT_LABEL_CR) + '</div>' +
+                  (r.vendorAddress || r.vendorGst ? '<div class="request-sub">' + [r.vendorAddress ? esc(r.vendorAddress) : '', r.vendorGst ? 'GSTIN: ' + esc(r.vendorGst) : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex;flex-direction:column;gap:4px;">' +
+                  '<button class="btn secondary small" onclick="downloadCreateRequestPO(\'' + escAttr(r.requestId) + '\')">👁️ Preview</button>' +
+                  '<button class="btn secondary small" onclick="downloadCreateRequestPdf(\'' + escAttr(r.requestId) + '\', ' + (r.poPdfLink ? '\'' + escAttr(r.poPdfLink) + '\'' : 'null') + ')">📄 Download PDF</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="request-materials">' + materialsHtml +
+                '<div style="border-top:1px solid #e5e7eb;padding-top:4px;margin-top:2px;font-weight:700;">Total: ' + esc(r.totalAmount) + '</div>' +
+              '</div>' +
+              (r.remarks ? '<div class="request-sub" style="margin-top:6px;">Remarks: ' + esc(r.remarks) + '</div>' : '') +
+              (r.sourceRequestId ? '<div class="request-sub" style="margin-top:2px;">Linked to Purchase Request: <b>' + esc(r.sourceRequestId) + '</b></div>' : '') +
+            '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) { wrap.innerHTML = '<div class="empty">Error loading requests: ' + (err.message || err) + '</div>'; })
+        .getCreateRequests();
+    }
+
+    /* ---------------- Customize (As per Order) → Create Request hand-off ---------------- */
+    // ADDITIVE — when Purchase Team clicks "Continue in Vendor Purchase Request" on a "New
+    // Material" item (PurchaseForm.html.txt's buildVendorRequestHandoffUrl()), the browser lands
+    // here at ?page=vendormanagement&tab=createrequest&material=...&color=...&specification=...&
+    // qty=...&unit=...&rate=...&total=...&vendorName=...&clientName=...&orderNumber=...&
+    // requesterName=...&remarks=...&fromRequestId=... . Those query params stay on this exact
+    // URL (Apps Script serves this page at that same address), so they can be read straight from
+    // window.location.search on the client — no server-side change to doGet()/VendorManagement's
+    // own rendering was needed. Runs once, right after vendors have loaded (so the vendor
+    // dropdown has options to match against), then clears the params from the address bar so
+    // refreshing/re-submitting doesn't re-apply the same pre-fill.
+    //
+    // Everything about the original request is shown read-only and the one material line item
+    // is locked (disabled/read-only, "+ Add Material" hidden, its own "Remove" button hidden) —
+    // the Purchase Team's only remaining input is picking a vendor, then Submit. The original
+    // Request ID travels along as crSourceRequestId and is sent with the submission (see
+    // submitCreateRequest()) so the new request stays linked back to it.
+    function applyCreateRequestHandoffFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') !== 'createrequest') return;
+
+      switchTab('createrequest');
+
+      const material = params.get('material') || '';
+      const color = params.get('color') || '';
+      const specification = params.get('specification') || '';
+      const qty = params.get('qty') || '';
+      const rate = params.get('rate') || '';
+      const unit = params.get('unit') || '';
+      const vendorName = params.get('vendorName') || '';
+      const fromRequestId = params.get('fromRequestId') || '';
+      const clientName = params.get('clientName') || '';
+      const orderNumber = params.get('orderNumber') || '';
+      const requesterName = params.get('requesterName') || '';
+      const remarks = params.get('remarks') || '';
+
+      crSourceRequestId = fromRequestId;
+
+      // Read-only context banner — Client/Order/Requester/Remarks aren't part of the material
+      // line item itself, so they're shown here rather than crammed into a field the Purchase
+      // Team can't actually act on.
+      if (fromRequestId) {
+        const bits = [
+          'Continuing Purchase Request <b>' + esc(fromRequestId) + '</b>',
+          clientName ? 'Client: ' + esc(clientName) : '',
+          orderNumber ? 'Order: ' + esc(orderNumber) : '',
+          requesterName ? 'Requester: ' + esc(requesterName) : '',
+          remarks ? 'Remarks: ' + esc(remarks) : ''
+        ].filter(Boolean);
+        const banner = document.getElementById('crHandoffBanner');
+        banner.innerHTML = bits.join(' &middot; ') +
+          '<div style="margin-top:4px;font-weight:400;">All details below are carried over from that request — just pick a vendor and submit.</div>';
+        banner.style.display = 'block';
+      }
+
+      // ADDITIVE — pre-select the Client Name dropdown to match the original Purchase Request's
+      // client, when that name is already one of the dropdown's options; otherwise it stays on
+      // its default (General/Common Purchase) and Purchase Team can change it if needed.
+      if (clientName) {
+        const clientSelect = document.getElementById('crClientSelect');
+        const hasOption = Array.prototype.some.call(clientSelect.options, function(o) { return o.value === clientName; });
+        if (hasOption) clientSelect.value = clientName;
+      }
+
+      // Start from one clean, empty line item and fill it in — never appended alongside
+      // whatever addCrItemRow()/switchTab() may already have added.
+      document.getElementById('crItemList').innerHTML = '';
+      addCrItemRow();
+      const idx = crItemSeq - 1;
+      const combinedSpec = [color ? 'Colour/Code: ' + color : '', specification].filter(Boolean).join(' | ');
+      if (material) document.getElementById('crMaterial-' + idx).value = material;
+      if (combinedSpec) document.getElementById('crSpec-' + idx).value = combinedSpec;
+      if (qty) document.getElementById('crQty-' + idx).value = qty;
+      if (rate) document.getElementById('crRate-' + idx).value = rate;
+      // ADDITIVE — carry the original request's unit into the Unit field (locked below when known;
+      // left editable if the original had none, since Unit is required).
+      if (unit) { document.getElementById('crUnit-' + idx).value = unit; onCrUnitChange(idx); }
+
+      document.getElementById('crRemarks').value =
+        (remarks ? remarks + ' — ' : '') +
+        'Continued from Customize (As per Order) request ' + fromRequestId + (unit ? ' · Unit: ' + unit : '');
+
+      // Lock the whole line item — Purchase Team should only pick a vendor and submit, nothing
+      // here is meant to be edited or added to.
+      ['crCategory-' + idx, 'crMaterial-' + idx].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+      ['crSpec-' + idx, 'crQty-' + idx, 'crRate-' + idx, 'crReqDate-' + idx].concat(unit ? ['crUnit-' + idx] : []).forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.readOnly = true;
+      });
+      document.getElementById('crRemarks').readOnly = true;
+      const row = document.getElementById('crItemRow-' + idx);
+      const removeBtn = row ? row.querySelector('.row-remove-btn') : null;
+      if (removeBtn) removeBtn.style.display = 'none';
+      document.getElementById('crAddItemBtn').style.display = 'none';
+
+      if (vendorName) {
+        const match = vendors.find(function(v) {
+          return String(v.vendorName || '').trim().toLowerCase() === vendorName.trim().toLowerCase();
+        });
+        if (match) {
+          document.getElementById('crVendorSelect').value = match.vendorId;
+          onCrVendorChange();
+        }
+      }
+
+      // Drop the hand-off params from the address bar now that they've been applied, so a page
+      // refresh or bookmark doesn't silently re-apply the same pre-fill over new edits.
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname + '?page=vendormanagement');
+      }
+    }
+
+    // Restores the Create Request tab to its normal, unlocked, blank state — called after a
+    // successful submit so the next request (hand-off or manual) starts clean.
+    function resetCreateRequestHandoff() {
+      crSourceRequestId = '';
+      const banner = document.getElementById('crHandoffBanner');
+      banner.style.display = 'none';
+      banner.innerHTML = '';
+      document.getElementById('crRemarks').readOnly = false;
+      document.getElementById('crAddItemBtn').style.display = '';
+    }
+
+    /* ---------------- Init ---------------- */
+    loadWhoAmI();
+    loadVendors(applyCreateRequestHandoffFromUrl);
+    loadCrInventory();
+    loadCrClients();
+    loadCrUnits();
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 24px; color: #1f2937; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    h1 { font-size: 22px; margin-bottom: 2px; color: #111827; }
+    p.subtitle { color: #6b7280; font-size: 13px; margin-top: 0; margin-bottom: 8px; }
+    .who { font-size: 11.5px; color: #9ca3af; margin-bottom: 16px; }
+    .header-actions { float: right; display: flex; gap: 8px; }
+    .refresh-btn { background: none; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: #374151; }
+    .history-btn { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    /* History panel — slides in from the right on desktop, full-screen sheet on mobile.
+       UNCHANGED from before this redesign. */
+    .history-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; z-index: 100; }
+    .history-overlay.open { display: block; }
+    .history-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 380px; background: #fff; box-shadow: -4px 0 20px rgba(0,0,0,0.2); padding: 18px 16px; overflow-y: auto; }
+    .history-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .history-panel-head h2 { margin: 0; font-size: 16px; }
+    .history-close-btn { background: #f3f4f6; border: none; border-radius: 6px; padding: 8px 12px; font-size: 12px; cursor: pointer; }
+    .history-item { background: #f9fafb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; }
+    .history-item .h-title { font-weight: 700; color: #111827; font-size: 13px; }
+    .history-item .h-sub { color: #6b7280; margin-top: 3px; line-height: 1.5; }
+    .history-empty { text-align: center; color: #9ca3af; padding: 20px; font-size: 13px; }
+    @media (max-width: 480px) { .history-panel { max-width: 100%; } }
+
+    .rule-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #1e3a8a; margin-bottom: 18px; line-height: 1.5; }
+
+    /* ---------------------------------------------------------------------------------------
+       REDESIGN — stat tiles (Pending / In Progress / Requests), search + status filter, and a
+       compact "one row per material" table inside each request card, matching the new visual
+       reference. All numbers here are computed client-side from the exact same
+       getPendingPurchaseItems()/getPendingCustomizeRequests() data already used before — no new
+       read endpoints, no change to any approval/workflow function.
+       --------------------------------------------------------------------------------------- */
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 14px 0 18px; }
+    .stat-tile { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .stat-tile .stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 auto; }
+    .stat-tile.pending .stat-icon { background: #dbeafe; }
+    .stat-tile.progress .stat-icon { background: #dcfce7; }
+    .stat-tile.total .stat-icon { background: #f3e8ff; }
+    .stat-tile .stat-label { font-size: 12.5px; color: #6b7280; font-weight: 600; }
+    .stat-tile .stat-value { font-size: 22px; font-weight: 700; color: #111827; }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .toolbar input[type=search] { flex: 1 1 260px; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; }
+    .toolbar select { padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; background: #fff; color: #374151; }
+
+    .status-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; text-transform: uppercase; }
+    .status-badge.Pending { background: #fef3c7; color: #92400e; }
+    .status-badge.InProgress { background: #dbeafe; color: #1e40af; }
+    .status-badge.Approved { background: #dcfce7; color: #166534; }
+    .status-badge.Rejected { background: #fee2e2; color: #991b1b; }
+
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+    .tag.new-material { background: #ede9fe; color: #6d28d9; }
+    .tag.strict { background: #fef3c7; color: #92400e; }
+
+    .empty { text-align: center; color: #9ca3af; padding: 40px; font-size: 14px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; display: none; z-index: 300; }
+    .dup-warning { margin-top: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 8px; padding: 9px 12px; font-size: 12px; line-height: 1.5; }
+
+    .section-divider { font-size: 15px; margin: 30px 0 12px; color: #111827; }
+    .type-badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; margin-left: 6px; }
+    .type-badge.Normal { background: #eff6ff; color: #1e3a8a; }
+    .type-badge.Damaged { background: #fee2e2; color: #991b1b; }
+    .photo-link { font-size: 11.5px; color: #2563eb; }
+
+    /* One card per Request/Bill ID — every material submitted together in the same order stays
+       grouped inside this card (Purchase-side normal materials AND Customize (As per order)
+       materials, e.g. Laminate, merged into the same card — see mergeAndRender() below — so a
+       new/custom material like Laminate shows up here like any other material instead of a
+       separate "Customize" queue). */
+    .order-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px 12px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .order-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+    .order-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .order-title { font-weight: 700; font-size: 15px; color: #111827; }
+    .order-sub { font-size: 12px; color: #6b7280; margin-top: 3px; }
+    .order-count { font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e3a8a; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+    .order-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .ecd-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #374151; margin: 8px 0 10px; }
+    .ecd-row label { font-weight: 600; color: #6b7280; }
+    .ecd-row input[type=date] { padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12.5px; }
+    .ecd-row .btn { padding: 5px 10px; font-size: 11.5px; }
+    .ecd-row .ecd-saved { color: #16a34a; font-size: 11.5px; display: none; }
+    .ecd-row .ecd-saved.show { display: inline; }
+    .ecd-row .ecd-overdue { color: #b91c1c; font-weight: 700; }
+
+    .bulk-actions { display: flex; gap: 8px; }
+
+    .btn { padding: 8px 14px; border-radius: 6px; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .btn.approve { background: #16a34a; color: #fff; }
+    .btn.reject { background: #dc2626; color: #fff; }
+    .btn.progress { background: #2563eb; color: #fff; }
+    .btn.dark { background: #111827; color: #fff; }
+    .btn.ghost { background: #f3f4f6; color: #374151; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+    /* Compact per-request material table — replaces the old full item-card list on the main
+       screen; every material's full detail moved into the "View" drawer instead. */
+    .material-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    .material-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: #9ca3af; font-weight: 700; padding: 6px 8px; border-bottom: 1px solid #eef0f3; }
+    .material-table td { padding: 9px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    .material-table tr:last-child td { border-bottom: none; }
+    .material-table .mat-name { font-weight: 600; color: #111827; }
+    .material-table .mat-sub { font-size: 11px; color: #9ca3af; }
+    .material-table .num { text-align: right; }
+    .material-table .stock-low { color: #b91c1c; font-weight: 700; }
+    .material-table .view-btn { padding: 5px 12px; font-size: 11.5px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; color: #374151; cursor: pointer; }
+
+    /* ---------------------------------------------------------------------------------------
+       Right-side detail drawer — opened by "View" on a single material. Approve / Reject /
+       Mark In Progress for THAT material now live here (reusing the exact same
+       actionPurchaseItem() / actionCustomizeItem() server calls as before — see act()/
+       actionCustomize() below); the table above only ever triggers "View".
+       --------------------------------------------------------------------------------------- */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; z-index: 200; }
+    .drawer-overlay.open { display: block; }
+    .drawer-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 480px; background: #fff; box-shadow: -6px 0 24px rgba(0,0,0,0.18); overflow-y: auto; }
+    .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid #f1f5f9; }
+    .drawer-back { background: none; border: none; color: #2563eb; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 10px; }
+    .drawer-title-row { display: flex; align-items: center; gap: 10px; }
+    .drawer-icon { width: 40px; height: 40px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 auto; }
+    .drawer-title { font-size: 17px; font-weight: 700; color: #111827; }
+    .drawer-title .drawer-code { font-weight: 500; color: #6b7280; font-size: 14px; }
+    .drawer-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #6b7280; line-height: 1; }
+    .drawer-body { padding: 4px 20px 20px; }
+    .drawer-section { margin-top: 16px; }
+    .drawer-section h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: #6b7280; background: #f8fafc; margin: 0 -20px 10px; padding: 8px 20px; }
+    .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; font-size: 13px; }
+    .drawer-grid .label { display: block; color: #9ca3af; font-size: 11px; text-transform: uppercase; margin-bottom: 2px; }
+    .drawer-grid .value { color: #111827; font-weight: 600; }
+    .drawer-grid .value.low { color: #b91c1c; }
+    .drawer-photo { margin-top: 12px; }
+    .drawer-photo img { width: 100%; max-width: 220px; border-radius: 8px; border: 1px solid #e5e7eb; }
+    .drawer-remarks textarea { width: 100%; min-height: 70px; border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 10px; font-size: 13px; font-family: inherit; resize: vertical; }
+    .drawer-actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 20px 22px; border-top: 1px solid #f1f5f9; position: sticky; bottom: 0; background: #fff; }
+    .drawer-actions .btn { flex: 1 1 auto; }
+    @media (max-width: 520px) { .drawer-panel { max-width: 100%; } }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+  <div class="wrap">
+    <a href="<?= webAppUrl ?>?page=landing" style="display:inline-block;margin-bottom:10px;font-size:12px;color:#2563eb;text-decoration:none;">&larr; Back to role selection</a>
+    <h1>Purchase Team
+      <span class="header-actions">
+        <button class="history-btn" onclick="openHistory()">🕒 History</button>
+        <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+      </span>
+    </h1>
+    <p class="subtitle">Review and process material purchase requests from all teams.</p>
+    <div class="who" id="whoAmI"></div>
+
+    <div class="rule-box">
+      <b>Rule:</b> For <b>Plywood, Laminate, and Beading</b>, an item cannot be approved if available stock is below 50% of the quantity requested — it must be rejected. This is enforced automatically. <b>Hardware</b> has no such floor — it can be approved even when short, with a note that the rest will be available in ~2 days.
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-tile pending"><div class="stat-icon">⏳</div><div><div class="stat-label">Pending</div><div class="stat-value" id="statPending">0</div></div></div>
+      <div class="stat-tile progress"><div class="stat-icon">✅</div><div><div class="stat-label">In Progress</div><div class="stat-value" id="statProgress">0</div></div></div>
+      <div class="stat-tile total"><div class="stat-icon">📋</div><div><div class="stat-label">Requests</div><div class="stat-value" id="statTotal">0</div></div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="search" id="searchBox" placeholder="Search by Request ID, client, material…" oninput="render()">
+      <select id="clientFilter" onchange="render()"><option value="">All Clients</option></select>
+      <select id="statusFilter" onchange="render()">
+        <option value="">All Status</option>
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+      </select>
+    </div>
+
+    <div id="list"></div>
+
+    <h2 class="section-divider">Return &amp; Damage — Awaiting Decision</h2>
+    <div id="rdList"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Material detail drawer — replaces the old inline per-item action card. -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="if(event.target===this) closeDrawer();">
+    <div class="drawer-panel" id="drawerPanel"></div>
+  </div>
+
+  <div class="history-overlay" id="historyOverlay" onclick="if(event.target===this) closeHistory();">
+    <div class="history-panel">
+      <div class="history-panel-head">
+        <h2>Recent Requests — History</h2>
+        <button class="history-close-btn" onclick="closeHistory()">Close</button>
+      </div>
+      <div id="historyList"><div class="history-empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <script>
+    // `orders` = one entry per Request/Bill ID (one requester submission), each holding every
+    // material submitted together — BOTH the normal Availability Check materials (from
+    // getPendingPurchaseItems(), unchanged) AND that same order's Customize (As per order)
+    // materials such as Laminate (from getPendingCustomizeRequests(), unchanged) — merged here on
+    // the client only, in mergeAndRender() below. Neither server function nor any
+    // approval/workflow function changed: a Customize item is still decided via
+    // actionCustomizeItem() (see act()/actionCustomize()), it just now renders inside the same
+    // request card as every other material instead of a separate panel.
+    let orders = [];
+    let rawOrders = [];       // last getPendingPurchaseItems() result, unmodified
+    let rawCustomize = [];    // last getPendingCustomizeRequests() result, unmodified
+    let currentDrawerItem = null;
+
+    // The real deployed "/exec" URL of this web app (never the Apps Script editor's
+    // "userCodeAppPanel" preview sandbox). Fetched once on load and used to build an ABSOLUTE
+    // Print BOM link, so the button always opens the actual deployed BOM page for this exact
+    // Request ID instead of a blank/broken relative link. UNCHANGED.
+    let baseUrl = '';
+
+    function buildBomUrl(requestId) {
+      return (baseUrl || '') + '?page=bom&id=' + encodeURIComponent(requestId);
+    }
+
+    function buildAutoPrintBomUrl(requestId) {
+      return buildBomUrl(requestId) + '&autoprint=1';
+    }
+
+    function loadWhoAmI() {
+      google.script.run.withSuccessHandler(function(info) {
+        document.getElementById('whoAmI').textContent = info.email ? ('Signed in as ' + info.email + ' · ' + info.role) : '';
+      }).getCurrentUserInfo();
+    }
+
+    // Loads BOTH pending sources exactly as before (getPendingPurchaseItems() and
+    // getPendingCustomizeRequests() — no new endpoints), then merges them into one grouped list
+    // once both are back. Replaces the old separate loadItems()/loadCustomizeItems() pair as the
+    // main screen's entry point; each source's own server call, data shape, and semantics are
+    // completely unchanged.
+    function loadAll() {
+      document.getElementById('list').innerHTML = '<div class="empty">Loading…</div>';
+      let gotOrders = false, gotCustomize = false, orderErr = false, customizeErr = false;
+      function tryMerge() {
+        if (!gotOrders || !gotCustomize) return;
+        if (orderErr && customizeErr) {
+          document.getElementById('list').innerHTML = '<div class="empty">Error loading items.</div>';
+          return;
+        }
+        mergeAndRender();
+      }
+
+      google.script.run
+        .withSuccessHandler(function(data) { rawOrders = data || []; gotOrders = true; tryMerge(); })
+        .withFailureHandler(function() { rawOrders = []; gotOrders = true; orderErr = true; tryMerge(); })
+        .getPendingPurchaseItems();
+
+      google.script.run
+        .withSuccessHandler(function(data) { rawCustomize = data || []; gotCustomize = true; tryMerge(); })
+        .withFailureHandler(function() { rawCustomize = []; gotCustomize = true; customizeErr = true; tryMerge(); })
+        .getPendingCustomizeRequests();
+    }
+
+    // Normalizes a getPendingPurchaseItems() item into the shared shape the table/drawer render.
+    function normalizeNormalItem(it) {
+      const specParts = [];
+      if (it.itemSpecifications) specParts.push(it.itemSpecifications);
+      if (it.size) specParts.push('Size: ' + it.size);
+      return Object.assign({}, it, {
+        specification: specParts.join(' · '),
+        isCustomize: false
+      });
+    }
+
+    // Normalizes a getPendingCustomizeRequests() item (Customize (As per order) — e.g. Laminate)
+    // into that exact same shared shape, so it renders as an ordinary material row/drawer instead
+    // of a separate "Customize" card. isCustomize stays true only so act()/actionCustomize() know
+    // which existing server function to call — never shown to the user as "Customize".
+    function normalizeCustomizeItem(c) {
+      const dims = [];
+      if (c.width) dims.push('Width: ' + c.width + ' mm');
+      if (c.length) dims.push('Length: ' + c.length + ' mm');
+      if (c.sqft) dims.push('Sq.Ft.: ' + Number(c.sqft).toFixed(2));
+      if (c.runningFeet) dims.push('Running Ft.: ' + c.runningFeet);
+      if (c.vendorName) dims.push('Vendor: ' + c.vendorName);
+      return {
+        row: c.row, requestId: c.requestId, requesterName: c.requesterName, department: c.department,
+        clientName: c.clientName, orderNumber: c.orderNumber, orderType: c.orderType,
+        timestamp: c.timestamp, timestampISO: c.timestampISO,
+        itemName: c.customizeType,
+        // Customize (As per order) items already store their real name directly (e.g.
+        // "Trolley-1", "Laminate") — Category here is the fixed Customize-group label, not a
+        // material name, so the display label is just the name itself (same as before).
+        materialDisplayName: c.customizeType,
+        color: c.color || '', qtyRequested: c.qty, unit: c.unit || '',
+        unitPrice: c.rate, totalPrice: c.totalAmount, category: 'Customize (As per order)',
+        specification: dims.join(' · '),
+        availableQty: 0, suggestedAction: 'Approve',
+        suggestedRemark: 'New/custom material — no existing stock to check.',
+        purchaseStatus: c.purchaseStatus, purchaseRemarks: c.purchaseRemarks || '',
+        requesterPhotoUrl: c.requesterPhotoUrl || '', duplicateOf: null, isCustomize: true
+      };
+    }
+
+    function mergeAndRender() {
+      const map = {}; const order = [];
+      rawOrders.forEach(o => {
+        map[o.requestId] = {
+          requestId: o.requestId, timestamp: o.timestamp, timestampISO: o.timestampISO,
+          requesterName: o.requesterName, department: o.department, clientName: o.clientName,
+          orderNumber: o.orderNumber, orderType: o.orderType,
+          expectedCompletionDate: o.expectedCompletionDate || '',
+          items: o.items.map(normalizeNormalItem)
+        };
+        order.push(o.requestId);
+      });
+      rawCustomize.forEach(c => {
+        const norm = normalizeCustomizeItem(c);
+        if (!map[c.requestId]) {
+          map[c.requestId] = {
+            requestId: c.requestId, timestamp: c.timestamp, timestampISO: c.timestampISO,
+            requesterName: c.requesterName, department: c.department, clientName: c.clientName,
+            orderNumber: c.orderNumber, orderType: c.orderType,
+            expectedCompletionDate: '', items: []
+          };
+          order.push(c.requestId);
+        }
+        map[c.requestId].items.push(norm);
+      });
+
+      orders = order.map(id => map[id]).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      populateClientFilter();
+      render();
+    }
+
+    function populateClientFilter() {
+      const select = document.getElementById('clientFilter');
+      const current = select.value;
+      const clients = Array.from(new Set(orders.map(o => o.clientName).filter(Boolean))).sort();
+      select.innerHTML = '<option value="">All Clients</option>' +
+        clients.map(c => '<option value="' + escAttr(c) + '">' + c + '</option>').join('');
+      if (clients.indexOf(current) !== -1) select.value = current;
+    }
+
+    function matchesFilters(order) {
+      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+      const client = document.getElementById('clientFilter').value;
+      const status = document.getElementById('statusFilter').value;
+
+      if (client && order.clientName !== client) return false;
+
+      const items = status ? order.items.filter(it => it.purchaseStatus === status) : order.items;
+      if (!items.length) return false;
+
+      if (q) {
+        // BUG FIX (material name display) — search now also matches the actual material/
+        // category name and the combined display label, not just the raw itemName fragment
+        // (which for Hardware items is often only a size/spec like "14 SET"). Everything the
+        // search previously matched still matches; this only adds more matchable text.
+        const hay = (order.requestId + ' ' + order.clientName + ' ' + order.requesterName + ' ' +
+          order.items.map(it => it.itemName + ' ' + (it.category || '') + ' ' + (it.materialDisplayName || '')).join(' ')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      updateStats();
+      const visible = orders.filter(matchesFilters);
+      if (!visible.length) { list.innerHTML = '<div class="empty">No items awaiting Purchase Team review.</div>'; return; }
+      list.innerHTML = visible.map(orderCardHtml).join('');
+    }
+
+    function updateStats() {
+      let pending = 0, progress = 0;
+      orders.forEach(o => o.items.forEach(it => {
+        if (it.purchaseStatus === 'Pending') pending++;
+        else if (it.purchaseStatus === 'In Progress') progress++;
+      }));
+      document.getElementById('statPending').textContent = pending;
+      document.getElementById('statProgress').textContent = progress;
+      document.getElementById('statTotal').textContent = orders.length;
+    }
+
+    // ONE card per Request/Bill ID, with a compact material table (View button per row) instead
+    // of a full item-card per material — full detail lives in the drawer (openDrawer()).
+    function orderCardHtml(order) {
+      const rid = escAttr(order.requestId);
+      const statusFilter = document.getElementById('statusFilter').value;
+      const shownItems = statusFilter ? order.items.filter(it => it.purchaseStatus === statusFilter) : order.items;
+      const overallStatus = shownItems.some(it => it.purchaseStatus === 'Pending') ? 'Pending'
+        : (shownItems.some(it => it.purchaseStatus === 'In Progress') ? 'InProgress' : 'Pending');
+
+      return '' +
+        '<div class="order-card">' +
+          '<div class="order-head">' +
+            '<div>' +
+              '<div class="order-title-row">' +
+                '<span class="order-title">' + order.requestId + '</span>' +
+                '<span class="status-badge ' + overallStatus + '">' + (overallStatus === 'InProgress' ? 'In Progress' : 'Pending') + '</span>' +
+              '</div>' +
+              '<div class="order-sub">Client: <b>' + order.clientName + '</b>' + (order.orderNumber ? ' · Order #' + order.orderNumber : '') + '</div>' +
+              '<div class="order-sub">Requested by ' + order.requesterName + (order.department ? ' · ' + order.department : '') + ' · ' + order.timestamp + '</div>' +
+            '</div>' +
+            '<div class="order-actions">' +
+              '<span class="order-count">' + shownItems.length + ' material' + (shownItems.length === 1 ? '' : 's') + '</span>' +
+              '<a class="btn dark" href="' + buildBomUrl(order.requestId) + '" target="_blank">🖨️ Print BOM</a>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ecd-row">' +
+            '<label for="ecd-' + rid + '">Expected Completion Date</label>' +
+            '<input type="date" id="ecd-' + rid + '" value="' + (order.expectedCompletionDate || '') + '">' +
+            '<button type="button" class="btn ghost" onclick="saveExpectedCompletionDate(\'' + rid + '\')">Save</button>' +
+            '<span class="ecd-saved" id="ecdSaved-' + rid + '">✔ Saved</span>' +
+            (isOverdueUnapproved(order) ? '<span class="ecd-overdue">⏰ Delayed</span>' : '') +
+          '</div>' +
+
+          '<div class="bulk-actions">' +
+            '<button class="btn approve bulk-btn" onclick="bulkAction(\'' + rid + '\', \'Approve\')">✅ Approve All</button>' +
+            '<button class="btn reject bulk-btn" onclick="bulkAction(\'' + rid + '\', \'Reject\')">🚫 Reject All</button>' +
+          '</div>' +
+
+          '<table class="material-table">' +
+            '<thead><tr><th>#</th><th>Material</th><th>Colour / Code</th><th class="num">Qty</th><th class="num">Stock</th><th>Status</th><th></th></tr></thead>' +
+            '<tbody>' + shownItems.map((it, idx) => materialRowHtml(it, idx + 1)).join('') + '</tbody>' +
+          '</table>' +
+        '</div>';
+    }
+
+    function materialRowHtml(item, idx) {
+      const low = Number(item.availableQty) < Number(item.qtyRequested);
+      const statusCls = item.purchaseStatus === 'In Progress' ? 'InProgress' : 'Pending';
+      return '' +
+        '<tr>' +
+          '<td>' + idx + '</td>' +
+          '<td><div class="mat-name">' + (item.materialDisplayName || item.itemName) + '</div>' +
+            (item.isCustomize ? '<span class="tag new-material">New Material</span>' : '') + '</td>' +
+          '<td>' + (item.color || '—') + '</td>' +
+          '<td class="num">' + item.qtyRequested + (item.unit ? ' ' + item.unit : '') + '</td>' +
+          '<td class="num ' + (low ? 'stock-low' : '') + '">' + item.availableQty + '</td>' +
+          '<td><span class="status-badge ' + statusCls + '">' + item.purchaseStatus + '</span></td>' +
+          '<td><button class="view-btn" onclick="openDrawer(' + item.row + ')">View</button></td>' +
+        '</tr>';
+    }
+
+    // Escapes a value for safe use inside a single-quoted HTML onclick="..." attribute. UNCHANGED.
+    function escAttr(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Local, display-only check: has this order's Expected Completion Date passed while it isn't
+    // yet fully "packed"? UNCHANGED.
+    function isOverdueUnapproved(order) {
+      if (!order.expectedCompletionDate) return false;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const expected = new Date(order.expectedCompletionDate); expected.setHours(0, 0, 0, 0);
+      if (isNaN(expected.getTime()) || expected.getTime() >= today.getTime()) return false;
+      return !order.items.every(it => it.finalStatus === 'Approved');
+    }
+
+    // Saves the Expected Completion / Likely Completion Date for every material in this Request
+    // ID. UNCHANGED server call (setExpectedCompletionDate).
+    function saveExpectedCompletionDate(requestId) {
+      const rid = escAttr(requestId);
+      const input = document.getElementById('ecd-' + rid);
+      if (!input) return;
+      const dateStr = input.value || '';
+      const savedTag = document.getElementById('ecdSaved-' + rid);
+      if (savedTag) savedTag.classList.remove('show');
+
+      google.script.run
+        .withSuccessHandler(function (result) {
+          if (result && result.success) {
+            const order = orders.find(o => o.requestId === requestId);
+            if (order) order.expectedCompletionDate = dateStr;
+            if (savedTag) { savedTag.classList.add('show'); setTimeout(() => savedTag.classList.remove('show'), 2500); }
+          } else {
+            showToast((result && result.message) || 'Could not save the date.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          showToast('Error saving date: ' + (err && err.message ? err.message : err));
+        })
+        .setExpectedCompletionDate(requestId, dateStr);
+    }
+
+    // Approve All / Reject All — one Purchase Team decision applied to every material in a
+    // Request/Bill ID that is still Pending or In Progress, INCLUDING any merged Customize (As
+    // per order) material such as Laminate. actionPurchaseItemsBulk() itself is unchanged (still
+    // only touches normal/inventory-linked rows); any Customize rows in this same request are
+    // additionally processed one by one via the existing actionCustomizeItem() — the exact same
+    // function the drawer's own Approve/Reject buttons call — so nothing about that approval path
+    // changes, this just also reaches those rows from the "All" buttons.
+    function bulkAction(requestId, action) {
+      const verb = action === 'Approve' ? 'approve' : 'reject';
+      const confirmed = confirm(
+        'Are you sure you want to ' + verb + ' ALL pending materials in ' + requestId + '?\n\n' +
+        (action === 'Approve'
+          ? 'Every eligible material still awaiting a decision will be approved and forwarded to Inventory Management.'
+          : 'Every material still awaiting a decision will be rejected.') +
+        '\n\nThis cannot be undone.'
+      );
+      if (!confirmed) return;
+
+      const order = orders.find(o => o.requestId === requestId);
+      const customizeRows = order
+        ? order.items.filter(it => it.isCustomize && (it.purchaseStatus === 'Pending' || it.purchaseStatus === 'In Progress')).map(it => it.row)
+        : [];
+
+      const buttons = document.querySelectorAll('.bulk-btn, .view-btn');
+      buttons.forEach(b => b.disabled = true);
+
+      // Open the BOM tab synchronously, in the same click/user-gesture as this button — browsers
+      // block window.open() called later from an async server-response callback. UNCHANGED.
+      let bomWindow = null;
+      if (action === 'Approve') bomWindow = window.open('', '_blank');
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          finishBulk(result, customizeRows, action, requestId, bomWindow, buttons);
+        })
+        .withFailureHandler(function(err) {
+          // Even if the normal bulk call itself failed (e.g. no eligible normal rows in this
+          // request), still process any merged Customize rows before giving up.
+          finishBulk({ success: false, message: (err && err.message) || 'Something went wrong.' }, customizeRows, action, requestId, bomWindow, buttons);
+        })
+        .actionPurchaseItemsBulk(requestId, action, '');
+    }
+
+    function finishBulk(normalResult, customizeRows, action, requestId, bomWindow, buttons) {
+      processCustomizeRowsSequentially(customizeRows.slice(), action, function(customizeDone) {
+        buttons.forEach(b => b.disabled = false);
+        const anySucceeded = (normalResult && normalResult.success) || customizeDone > 0;
+        let message = normalResult && normalResult.message ? normalResult.message : '';
+        if (customizeDone > 0) message += (message ? ' ' : '') + customizeDone + ' new/custom item(s) processed.';
+        showToast(message || 'Nothing to process.');
+        if (anySucceeded) {
+          loadAll();
+          if (action === 'Approve' && bomWindow) bomWindow.location = buildAutoPrintBomUrl(requestId);
+        } else if (bomWindow) {
+          bomWindow.close();
+        }
+      });
+    }
+
+    // Processes each merged Customize (As per order) row via the existing actionCustomizeItem(),
+    // one at a time (Apps Script has no batch API for this), then reports how many succeeded.
+    function processCustomizeRowsSequentially(rows, action, done, successCount) {
+      successCount = successCount || 0;
+      if (!rows.length) { done(successCount); return; }
+      const row = rows.shift();
+      google.script.run
+        .withSuccessHandler(function(result) {
+          processCustomizeRowsSequentially(rows, action, done, successCount + ((result && result.success) ? 1 : 0));
+        })
+        .withFailureHandler(function() {
+          processCustomizeRowsSequentially(rows, action, done, successCount);
+        })
+        .actionCustomizeItem(row, action, '');
+    }
+
+    // Every material still lives inside its order's `items` array — look it up by sheet row
+    // across all orders currently loaded (row numbers are unique real spreadsheet rows regardless
+    // of whether the material came from getPendingPurchaseItems() or
+    // getPendingCustomizeRequests()).
+    function findItemByRow(row) {
+      for (let i = 0; i < orders.length; i++) {
+        const found = orders[i].items.find(it => it.row === row);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    // ----------------------------------------------------------------------------------------
+    // Detail drawer — Material, Colour/Code, Quantity, Specification, Current Stock, Requester,
+    // Client, Order, Remarks, plus Mark In Progress / Approve / Reject for this ONE material.
+    // ----------------------------------------------------------------------------------------
+    function openDrawer(row) {
+      const item = findItemByRow(row);
+      if (!item) return;
+      currentDrawerItem = item;
+      document.getElementById('drawerPanel').innerHTML = drawerHtml(item);
+      document.getElementById('drawerOverlay').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+      currentDrawerItem = null;
+    }
+
+    function drawerHtml(item) {
+      const low = Number(item.availableQty) < Number(item.qtyRequested);
+      const strict = ['Plywood', 'Laminate', 'Beading'].indexOf(item.category) !== -1;
+      const statusCls = item.purchaseStatus === 'In Progress' ? 'InProgress' : 'Pending';
+      const isInProgress = item.purchaseStatus === 'In Progress';
+      const progressLabel = item.isCustomize
+        ? (isInProgress ? '↪ Continue in Vendor Purchase Request' : 'Mark In Progress')
+        : 'Mark In Progress';
+
+      return '' +
+        '<div class="drawer-head">' +
+          '<div>' +
+            '<button type="button" class="drawer-back" onclick="closeDrawer()">&larr; Back to Request</button>' +
+            '<div class="drawer-title-row">' +
+              '<div class="drawer-icon">📦</div>' +
+              '<div>' +
+                '<div class="drawer-title">' + (item.materialDisplayName || item.itemName) + (item.color ? ' <span class="drawer-code">(' + item.color + ')</span>' : '') + '</div>' +
+                (item.isCustomize ? '<span class="tag new-material">New Material</span>' : '') +
+                ' <span class="status-badge ' + statusCls + '">' + item.purchaseStatus + '</span>' +
+                (strict ? ' <span class="tag strict">Strict Stock Rule</span>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="drawer-close" onclick="closeDrawer()">✕</button>' +
+        '</div>' +
+        '<div class="drawer-body">' +
+
+          '<div class="drawer-section">' +
+            '<h3>Request Details</h3>' +
+            '<div class="drawer-grid">' +
+              drawerField('Request ID', item.requestId) +
+              drawerField('Client', item.clientName) +
+              drawerField('Requested By', item.requesterName) +
+              drawerField('Order No.', item.orderNumber || '—') +
+              drawerField('Date &amp; Time', item.timestamp) +
+              drawerField('Department', item.department || '—') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="drawer-section">' +
+            '<h3>Material Details</h3>' +
+            '<div class="drawer-grid">' +
+              drawerField('Material', item.materialDisplayName || item.itemName) +
+              drawerField('Colour / Code', item.color || '—') +
+              drawerField('Specification', item.specification || '—') +
+              drawerField('Quantity', item.qtyRequested + (item.unit ? ' ' + item.unit : '')) +
+            '</div>' +
+            requesterPhotoHtml(item) +
+          '</div>' +
+
+          '<div class="drawer-section">' +
+            '<h3>Inventory &amp; Purchase Info</h3>' +
+            '<div class="drawer-grid">' +
+              '<div><span class="label">Current Stock</span><span class="value ' + (low ? 'low' : '') + '">' + item.availableQty + '</span></div>' +
+              drawerField('Material Type', item.isCustomize ? 'New Material' : 'Existing Inventory') +
+              drawerField('Unit Price', '₹' + Number(item.unitPrice || 0).toFixed(2)) +
+              drawerField('Estimated Total', '₹' + Number(item.totalPrice || 0).toFixed(2)) +
+            '</div>' +
+            '<div class="suggestion-note" style="margin-top:10px;font-size:12.5px;color:' + (item.suggestedAction === 'Approve' ? '#047857' : '#b91c1c') + ';">' +
+              '<b>System suggestion:</b> ' + item.suggestedAction + ' — ' + item.suggestedRemark +
+            '</div>' +
+            (item.duplicateOf ?
+              '<div class="dup-warning">⚠️ <b>REPEAT REQUEST – PLEASE VERIFY</b><br>' +
+              'Matches an earlier request: ' + item.duplicateOf.requestId + ' · Qty ' + item.duplicateOf.qty + ' · ' + item.duplicateOf.timestamp +
+              ' · Purchase Status: ' + item.duplicateOf.purchaseStatus + ' · Inventory Status: ' + item.duplicateOf.inventoryStatus +
+              '</div>' : '') +
+          '</div>' +
+
+          '<div class="drawer-section drawer-remarks">' +
+            '<h3>Remarks</h3>' +
+            '<textarea id="drawerRemarks" placeholder="Add remarks (optional)…" maxlength="500">' + (item.purchaseRemarks || '') + '</textarea>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="drawer-actions">' +
+          '<button class="btn progress" onclick="drawerAction(\'InProgress\')">' + progressLabel + '</button>' +
+          '<button class="btn approve" onclick="drawerAction(\'Approve\')">Approve</button>' +
+          '<button class="btn reject" onclick="drawerAction(\'Reject\')">Reject</button>' +
+        '</div>';
+    }
+
+    function drawerField(label, value) {
+      return '<div><span class="label">' + label + '</span><span class="value">' + value + '</span></div>';
+    }
+
+    // Requester's own optional photo for this exact material/line — shown as a clickable
+    // thumbnail; opens full-size in a new tab. UNCHANGED behavior, moved into the drawer.
+    function requesterPhotoHtml(item) {
+      if (!item.requesterPhotoUrl) return '';
+      return '<div class="drawer-photo"><a href="' + item.requesterPhotoUrl + '" target="_blank" title="View requester photo">' +
+        '<img src="' + item.requesterPhotoUrl + '" alt="Requester photo"></a></div>';
+    }
+
+    function disableDrawerButtons(disabled) {
+      document.querySelectorAll('.drawer-actions .btn').forEach(b => b.disabled = disabled);
+    }
+
+    // Dispatches the drawer's Mark In Progress / Approve / Reject to whichever existing server
+    // function already handles this material's type — actionPurchaseItem() for a normal
+    // (inventory-linked) material, actionCustomizeItem() for a Customize (As per order) one such
+    // as Laminate. Both are completely unchanged; only how the button is reached changed.
+    function drawerAction(action) {
+      if (!currentDrawerItem) return;
+      const remarksEl = document.getElementById('drawerRemarks');
+      const remarks = remarksEl ? remarksEl.value : '';
+      if (currentDrawerItem.isCustomize) actionCustomize(currentDrawerItem.row, action, remarks);
+      else act(currentDrawerItem.row, action, remarks);
+    }
+
+    // Purchase Team action on a single normal (inventory-linked) material. UNCHANGED server call
+    // (actionPurchaseItem) — only reads remarks from the drawer now instead of an inline input.
+    function act(row, action, remarks) {
+      disableDrawerButtons(true);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          disableDrawerButtons(false);
+          showToast(result.message);
+          if (result.success) { closeDrawer(); loadAll(); }
+        })
+        .withFailureHandler(function(err) {
+          disableDrawerButtons(false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .actionPurchaseItem(row, action, remarks);
+    }
+
+    function buildVendorRequestHandoffUrl(h) {
+      const params = new URLSearchParams({
+        page: 'vendormanagement',
+        tab: 'createrequest',
+        fromRequestId: h.requestId || '',
+        material: h.material || '',
+        color: h.color || '',
+        specification: h.specification || '',
+        qty: h.qty || '',
+        unit: h.unit || '',
+        rate: h.rate || '',
+        total: h.total || '',
+        vendorName: h.vendorName || '',
+        clientName: h.clientName || '',
+        orderNumber: h.orderNumber || '',
+        requesterName: h.requesterName || '',
+        remarks: h.remarks || ''
+      });
+      return (baseUrl || '') + '?' + params.toString();
+    }
+
+    // Purchase Team action on a single Customize (As per order) material (e.g. Laminate).
+    // UNCHANGED server call (actionCustomizeItem) and UNCHANGED "Mark In Progress -> hand off to
+    // Vendor Purchase Request" behavior — only reads remarks from the drawer now.
+    function actionCustomize(row, action, remarks) {
+      disableDrawerButtons(true);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success && action === 'InProgress' && result.handoff) {
+            window.location.href = buildVendorRequestHandoffUrl(result.handoff);
+            return;
+          }
+          disableDrawerButtons(false);
+          showToast(result.message);
+          if (result.success) { closeDrawer(); loadAll(); }
+        })
+        .withFailureHandler(function(err) {
+          disableDrawerButtons(false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .actionCustomizeItem(row, action, remarks);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text; toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 4000);
+    }
+
+    // Return & Damage — UNCHANGED in full: same functions, same server calls, same behavior.
+    function loadReturnDamage() {
+      document.getElementById('rdList').innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderReturnDamage(data); })
+        .withFailureHandler(function() { document.getElementById('rdList').innerHTML = '<div class="empty">Error loading Return &amp; Damage entries.</div>'; })
+        .getPendingReturnDamage();
+    }
+
+    function renderReturnDamage(items) {
+      const list = document.getElementById('rdList');
+      if (!items.length) { list.innerHTML = '<div class="empty">No Return &amp; Damage entries awaiting a decision.</div>'; return; }
+      list.innerHTML = items.map(rdCardHtml).join('');
+    }
+
+    function rdCardHtml(item) {
+      const typeCls = item.type === 'Damaged Material' ? 'Damaged' : 'Normal';
+      return '' +
+        '<div class="order-card">' +
+          '<div class="order-head">' +
+            '<div>' +
+              '<span class="order-title">' + item.requestId + ' — ' + item.itemName + '</span>' +
+              '<span class="type-badge ' + typeCls + '">' + item.type + '</span>' +
+              '<div class="order-sub">' + item.requesterName + ' · Client: <b>' + item.clientName + '</b>' + (item.orderNumber ? ' · Order #' + item.orderNumber : '') + ' · ' + item.date + '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="drawer-grid" style="margin-top:10px;">' +
+            drawerField('Material Type', item.materialType) +
+            drawerField('Quantity', item.qty + (item.unit ? ' ' + item.unit : '')) +
+            (item.length ? drawerField('Length', item.length) : '') +
+            (item.breadth ? drawerField('Breadth', item.breadth) : '') +
+            (item.height ? drawerField('Height', item.height) : '') +
+            (item.color ? drawerField('Color', item.color) : '') +
+          '</div>' +
+
+          (item.cause ? '<div class="order-sub" style="margin-top:8px;">Cause: ' + item.cause + '</div>' : '') +
+          (item.remarks ? '<div class="order-sub">Requester remarks: ' + item.remarks + '</div>' : '') +
+          (item.photoUrl ? '<div class="order-sub"><a class="photo-link" href="' + item.photoUrl + '" target="_blank">View photo</a></div>' : '') +
+
+          '<div class="bulk-actions" style="margin-top:12px;align-items:flex-end;">' +
+            '<div style="flex:1;">' +
+              '<label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;">Remarks (sent with the decision)</label>' +
+              '<input type="text" id="rd-remarks-' + item.row + '" style="width:100%;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">' +
+            '</div>' +
+            '<button class="btn approve" onclick="decideRD(' + item.row + ', \'Approved\')">Approve</button>' +
+            '<button class="btn reject" onclick="decideRD(' + item.row + ', \'Rejected\')">Reject</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function decideRD(row, decision) {
+      const remarksInput = document.getElementById('rd-remarks-' + row);
+      const remarks = remarksInput ? remarksInput.value : '';
+      const buttons = document.querySelectorAll('#rdList .btn');
+      buttons.forEach(b => b.disabled = true);
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(result.message);
+          if (result.success) loadReturnDamage();
+        })
+        .withFailureHandler(function(err) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .decideReturnDamage(row, decision, remarks);
+    }
+
+    // History — UNCHANGED in full: same function, same server call, same behavior.
+    function openHistory() {
+      document.getElementById('historyOverlay').classList.add('open');
+      loadHistoryPanel();
+    }
+    function closeHistory() {
+      document.getElementById('historyOverlay').classList.remove('open');
+    }
+    function loadHistoryPanel() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '<div class="history-empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderHistoryPanel(data); })
+        .withFailureHandler(function() { list.innerHTML = '<div class="history-empty">Could not load history.</div>'; })
+        .getRequestHistorySummary(30);
+    }
+    function renderHistoryPanel(rows) {
+      const list = document.getElementById('historyList');
+      if (!rows || !rows.length) { list.innerHTML = '<div class="history-empty">No requests yet.</div>'; return; }
+      list.innerHTML = rows.map(r =>
+        '<div class="history-item">' +
+          '<div class="h-title">' + r.requesterName + ' &middot; ' + r.clientName + '</div>' +
+          '<div class="h-sub">' + r.materialsTaken + '</div>' +
+          '<div class="h-sub">' + r.requestId + ' &middot; ' + r.timestamp + '</div>' +
+          '<div class="h-sub"><a href="' + buildBomUrl(r.requestId) + '" target="_blank" style="color:#2563eb;text-decoration:none;font-weight:600;">🖨️ Print BOM</a></div>' +
+        '</div>'
+      ).join('');
+    }
+
+    // Fetch the real deployed web app URL FIRST, so it's already available by the time render()
+    // draws the first Print BOM link. UNCHANGED sequencing, now driving loadAll() instead of the
+    // old separate loadItems()/loadCustomizeItems() pair.
+    document.addEventListener('DOMContentLoaded', function() {
+      google.script.run
+        .withSuccessHandler(function(url) {
+          baseUrl = url || '';
+          loadWhoAmI(); loadAll(); loadReturnDamage();
+        })
+        .withFailureHandler(function() {
+          baseUrl = '';
+          loadWhoAmI(); loadAll(); loadReturnDamage();
+        })
+        .getWebAppUrl();
+    });
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

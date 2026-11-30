@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f6; margin: 0; padding: 0; color: #1f2937; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px 50px; }
+
+    .dash-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1e40af 100%);
+      color: #fff; padding: 24px 20px 20px; margin-bottom: 22px;
+      box-shadow: 0 4px 18px rgba(15,23,42,0.25);
+    }
+    .dash-header-inner { max-width: 1160px; margin: 0 auto; }
+    .dash-header h1 { font-size: 24px; margin: 0 0 4px; color: #fff; font-weight: 800; letter-spacing: -0.01em; }
+    .dash-header p.subtitle { color: #cbd5e1; font-size: 13px; margin: 0 0 14px; max-width: 680px; line-height: 1.5; }
+    .dash-header .who { font-size: 11.5px; color: #93c5fd; }
+
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .filter-chip {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); color: #dbe6f6;
+      border-radius: 999px; padding: 7px 15px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .filter-chip.active { background: #fff; color: #111827; }
+
+    /* Notification bell — pending/delayed deliveries, computed from the same data already on
+       this page (no extra sheet reads), refreshed every time loadQueue() runs. */
+    .header-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .notif-bell-wrap { position: relative; flex-shrink: 0; }
+    .notif-bell-btn {
+      position: relative; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+      color: #fff; border-radius: 10px; width: 42px; height: 42px; font-size: 19px; cursor: pointer;
+    }
+    .notif-bell-btn:hover { background: rgba(255,255,255,0.2); }
+    .notif-badge {
+      position: absolute; top: -5px; right: -5px; background: #dc2626; color: #fff; border-radius: 999px;
+      min-width: 19px; height: 19px; padding: 0 4px; font-size: 10.5px; font-weight: 800;
+      display: none; align-items: center; justify-content: center; line-height: 1; border: 2px solid #1e3a5f;
+    }
+    .notif-panel {
+      display: none; position: absolute; top: 50px; right: 0; width: 340px; max-height: 420px;
+      overflow-y: auto; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      z-index: 300; padding: 10px; text-align: left;
+    }
+    .notif-panel.open { display: block; }
+    .notif-panel-title { font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 6px 10px; }
+    .notif-item { font-size: 12.5px; color: #374151; padding: 9px 10px; border-radius: 8px; margin-bottom: 5px; background: #f9fafb; line-height: 1.4; }
+    .notif-item.notif-overdue { background: #fef2f2; color: #b91c1c; font-weight: 700; }
+    .notif-empty { font-size: 12.5px; color: #9ca3af; padding: 18px 8px; text-align: center; }
+
+    .panel {
+      background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+      border: 1px solid #eef1f6; padding: 20px 22px; margin-bottom: 18px;
+    }
+    .panel-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #111827; margin: 0 0 4px; }
+    .panel-title .badge-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; background: #eff6ff; }
+    .panel-desc { font-size: 12px; color: #6b7280; margin: 0 0 16px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 5px; color: #374151; }
+    input[type=text], input[type=number], input[type=date], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fbfcfe; font-family: inherit;
+    }
+    input[type=file] { width: 100%; font-size: 12.5px; padding: 6px 0; }
+    textarea { resize: vertical; min-height: 44px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .two-col, .three-col { grid-template-columns: 1fr; } }
+
+    .btn { padding: 9px 16px; border-radius: 8px; border: none; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #fff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg, #2563eb, #1e40af); }
+    .btn.secondary { background: #f3f4f6; color: #374151; }
+    .btn.receive { background: #059669; }
+    .btn.small { padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+
+    .msg { margin-top: 10px; font-size: 12.5px; padding: 9px 12px; border-radius: 8px; display: none; }
+    .msg.success { background: #ecfdf5; color: #047857; display: block; }
+    .msg.error { background: #fef2f2; color: #b91c1c; display: block; }
+
+    /* Request cards */
+    .request-card { background: #f9fafb; border: 1px solid #eef1f6; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+    .request-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+    .request-id { font-weight: 800; color: #111827; font-size: 13.5px; }
+    .request-sub { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+
+    .line-row { border-top: 1px dashed #e5e7eb; padding: 10px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+    .line-info { font-size: 12.5px; color: #374151; flex: 1; min-width: 220px; }
+    .line-info .lname { font-weight: 700; color: #111827; }
+    .line-info .lmeta { color: #6b7280; margin-top: 2px; }
+    .line-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .status-pill { font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; white-space: nowrap; }
+    .status-pill.InProgress { background: #eff6ff; color: #1d4ed8; }
+    .status-pill.Delayed { background: #fef2f2; color: #b91c1c; }
+    .status-pill.Partial { background: #fffbeb; color: #b45309; }   /* ADDITIVE — partially received */
+    .status-pill.Arrived { background: #ecfdf5; color: #047857; }
+
+    .qc-pill { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; text-transform: uppercase; white-space: nowrap; }
+    .qc-pill.Passed { background: #ecfdf5; color: #047857; }
+    .qc-pill.Partial { background: #fffbeb; color: #b45309; }
+    .qc-pill.Failed { background: #fef2f2; color: #b91c1c; }
+
+    .rate-pill { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; text-transform: uppercase; white-space: nowrap; }
+    .rate-pill.Matched { background: #ecfdf5; color: #047857; }
+    .rate-pill.RateDifference { background: #fef2f2; color: #b91c1c; }
+
+    /* ADDITIVE — Sent Requests client / material search */
+    .search-bar { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin: 12px 0 6px; }
+    .search-bar label { margin-top: 0; }
+    .search-bar .search-actions { display: flex; gap: 8px; }
+    @media (max-width: 640px) { .search-bar { grid-template-columns: 1fr; } }
+    .search-count { font-size: 12px; color: #6b7280; margin: 4px 0 10px; }
+    .search-table-wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 14px; }
+    .search-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    .search-table th { background: #f3f6fb; color: #6b7280; text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; padding: 8px 9px; position: sticky; top: 0; }
+    .search-table td { padding: 8px 9px; border-top: 1px solid #eef1f6; vertical-align: top; }
+    .search-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .search-table tr:hover td { background: #f8fbff; cursor: pointer; }
+    .search-table mark { background: #fef08a; color: inherit; padding: 0 1px; border-radius: 2px; }
+    .client-default { color: #9ca3af; font-size: 11px; }
+    .grn-summary { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #374151; margin-top: 6px; width: 100%; }
+    .grn-summary .grn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px 14px; margin-top: 4px; }
+    .grn-summary .g-label { color: #9ca3af; font-size: 10px; text-transform: uppercase; }
+    .grn-summary .g-value { font-weight: 700; color: #111827; }
+    .grn-summary a { color: #2563eb; font-size: 11.5px; text-decoration: none; }
+    .grn-summary .inv-flag { font-size: 11px; margin-top: 6px; }
+    .grn-summary .inv-flag.yes { color: #047857; }
+    .grn-summary .inv-flag.no { color: #b45309; }
+    .grn-summary .inv-flag.pending { color: #1d4ed8; }
+    .grn-summary .pending-note { font-size: 11px; margin-top: 6px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 5px 8px; }
+
+    .empty { text-align: center; color: #9ca3af; padding: 30px; font-size: 13px; }
+
+    /* Vendor rating — auto-calculated summary shown under each Arrived line */
+    .rated-summary { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #047857; margin-top: 6px; width: 100%; }
+    .rated-summary .rs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px 14px; margin-top: 4px; }
+    .rated-summary .rs-label { color: #6b7280; font-size: 10px; text-transform: uppercase; }
+    .rated-summary .rs-value { font-weight: 700; color: #065f46; }
+    .rated-summary .rs-overall { font-size: 15px; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; z-index: 200; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 30px 14px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 600px; width: 100%; padding: 22px 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+    .modal-box h3 { margin: 0 0 2px; font-size: 16px; color: #111827; }
+    .modal-box .modal-sub { font-size: 12px; color: #6b7280; margin: 0 0 12px; }
+    .modal-close-btn { float: right; background: #f3f4f6; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    .hint { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+  <div class="dash-header">
+    <div class="dash-header-inner">
+      <div class="header-top-row">
+        <h1>📥 GRN Check</h1>
+        <div class="notif-bell-wrap" id="notifBellWrap">
+          <button class="notif-bell-btn" id="notifBellBtn" onclick="toggleNotifPanel(event)" title="Pending &amp; delayed deliveries">
+            🔔<span class="notif-badge" id="notifBadge">0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel-title">Pending &amp; Delayed Deliveries</div>
+            <div id="notifList"><div class="notif-empty">Loading…</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="subtitle">Every material sent to a vendor, read live from "Vendor Purchase Requests 2" — Request ID, Vendor, Material, Ordered Qty, Expected Date and status. When a material arrives, complete its GRN/QC — Received, Accepted and Rejected/Damaged Qty are recorded. Accepted Qty only reaches Inventory after Purchase Team gives final approval below.</p>
+      <div class="who" id="whoAmI"></div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-f="all" onclick="setFilter('all')">All</button>
+        <button class="filter-chip" data-f="In Progress" onclick="setFilter('In Progress')">Pending Receiving/QC</button>
+        <button class="filter-chip" data-f="Delayed" onclick="setFilter('Delayed')">Delayed</button>
+        <button class="filter-chip" data-f="Arrived" onclick="setFilter('Arrived')">Arrived</button>
+        <button class="filter-chip" data-f="Partial" onclick="setFilter('Partial')">Partially Received</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-title"><span class="badge-icon">✅</span>Final Approval — Pending Inventory Update</div>
+      <p class="panel-desc">Every GRN sits here until Purchase Team Approves or Rejects it. Only an Approve adds its Accepted Qty to Inventory — a Reject never does.</p>
+      <button class="btn secondary small" onclick="loadFinalApprovals()">↻ Refresh</button>
+      <div id="finalApprovalList" style="margin-top:12px;"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- ADDITIVE — Approved GRNs whose stock could not be added yet (no/invalid Inventory link,
+       unit mismatch, or a failed write that was rolled back). Retry is duplicate-safe. -->
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-title"><span class="badge-icon">⚠️</span>Inventory update pending</div>
+      <p class="panel-desc">Approved GRNs whose accepted quantity has NOT been added to Inventory yet. Pick the correct Inventory item if needed and retry — a GRN can never be added twice.</p>
+      <button class="btn secondary small" onclick="loadInventoryPending()">↻ Refresh</button>
+      <datalist id="invItemOptions"></datalist>
+      <div id="inventoryPendingList" style="margin-top:12px;"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-title"><span class="badge-icon">🚚</span>Sent Requests</div>
+      <p class="panel-desc">Grouped by Request ID, newest first. Each material line shows its own status.</p>
+      <button class="btn secondary small" onclick="loadQueue()">↻ Refresh</button>
+      <!-- ADDITIVE — search by client and/or material. Works with the status chips above. -->
+      <div class="search-bar">
+        <div>
+          <label for="grnClientSearch">Client search</label>
+          <input type="text" id="grnClientSearch" list="grnClientOptions" placeholder="Type any part of a client name" autocomplete="off" oninput="onGrnSearchInput()">
+          <datalist id="grnClientOptions"></datalist>
+        </div>
+        <div>
+          <label for="grnMaterialSearch">Material search</label>
+          <input type="text" id="grnMaterialSearch" placeholder="Material name or specification" autocomplete="off" oninput="onGrnSearchInput()">
+        </div>
+        <div class="search-actions"><button class="btn secondary" id="grnSearchClear" onclick="clearGrnSearch()">✕ Clear</button></div>
+      </div>
+      <div class="search-count" id="grnSearchCount"></div>
+      <div id="grnSearchResults"></div>
+      <div id="queueList" style="margin-top:12px;"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- GRN / QC Modal -->
+  <div class="modal-overlay" id="grnModalOverlay" onclick="if(event.target===this) closeGrnModal();">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeGrnModal()">Close</button>
+      <h3>Goods Receipt &amp; QC</h3>
+      <p class="modal-sub" id="grnModalSub"></p>
+
+      <div class="three-col">
+        <div>
+          <label for="grnReceivedQty">Received Qty *</label>
+          <input type="number" min="0" step="any" id="grnReceivedQty" oninput="autoSplitQty()">
+        </div>
+        <div>
+          <label for="grnAcceptedQty">Accepted Qty *</label>
+          <input type="number" min="0" step="any" id="grnAcceptedQty" oninput="autoSplitQty('accepted')">
+        </div>
+        <div>
+          <label for="grnRejectedQty">Rejected/Damaged Qty (auto)</label>
+          <input type="number" id="grnRejectedQty" readonly style="background:#f3f4f6;color:#6b7280;">
+        </div>
+      </div>
+      <div class="hint">Rejected/Damaged Qty is calculated automatically as Received − Accepted. Accepted Qty reaches Inventory only after Purchase Team's final approval.</div>
+
+      <div id="grnRemainingWrap" style="display:none;">
+        <label for="grnRemainingRemarks">When will the remaining material be available from the vendor?</label>
+        <textarea id="grnRemainingRemarks" placeholder="e.g. Balance 5 units expected by 28-Aug, vendor confirmed on call"></textarea>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label for="grnOrderedRate">Ordered/Agreed Rate (per unit)</label>
+          <input type="text" id="grnOrderedRate" readonly style="background:#f3f4f6;color:#6b7280;">
+        </div>
+        <div>
+          <label for="grnReceivedRate">Received Rate (per unit) *</label>
+          <input type="number" min="0" step="0.01" id="grnReceivedRate" oninput="updateRatePreview()">
+        </div>
+      </div>
+      <div class="hint" id="ratePreview"></div>
+
+      <div class="two-col">
+        <div>
+          <label for="grnQcStatus">QC Status *</label>
+          <select id="grnQcStatus">
+            <option value="Passed">Passed</option>
+            <option value="Partial">Partial</option>
+            <option value="Failed">Failed</option>
+          </select>
+        </div>
+        <div>
+          <label for="grnChallanNo">Challan / Invoice No.</label>
+          <input type="text" id="grnChallanNo" placeholder="e.g. INV-4821">
+        </div>
+      </div>
+
+      <label for="grnCheckedBy">GRN Checked By *</label>
+      <input type="text" id="grnCheckedBy" placeholder="Name of the person who performed this GRN/QC check">
+
+      <label for="grnRemarks">Remarks</label>
+      <textarea id="grnRemarks" placeholder="QC notes, condition, discrepancies…"></textarea>
+
+      <div class="two-col">
+        <div>
+          <label for="grnPhotos">Photos (material / packaging)</label>
+          <input type="file" accept="image/*" id="grnPhotos" multiple>
+        </div>
+        <div>
+          <label for="grnChallanPhoto">Challan / Invoice Photo</label>
+          <input type="file" accept="image/*" id="grnChallanPhoto">
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button class="btn receive" id="grnSubmitBtn" onclick="submitGrn()">✅ Save GRN &amp; Update Inventory</button>
+      </div>
+      <div class="msg" id="grnMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    let queue = [];
+    let currentFilter = 'all';
+    let activeVprRow = null;
+    let activeLineCheck = null;   // FIX — { requestId, material } of the line the GRN form was opened for
+    let activeOrderedQty = 0;
+
+    /* ---------------- Who am I ---------------- */
+    function loadWhoAmI() {
+      google.script.run.withSuccessHandler(function(info) {
+        document.getElementById('whoAmI').textContent = info.email ? ('Signed in as ' + info.email + ' · ' + info.role) : '';
+      }).withFailureHandler(function() {}).getCurrentUserInfo();
+    }
+
+    /* ---------------- Filters ---------------- */
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('#filterRow .filter-chip').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-f') === f);
+      });
+      renderQueue();
+    }
+
+    /* ---------------- Load / render queue ---------------- */
+    function loadQueue() {
+      const wrap = document.getElementById('queueList');
+      wrap.innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) {
+          queue = data || [];
+          renderQueue();
+          renderNotifications();
+        })
+        .withFailureHandler(function(err) {
+          wrap.innerHTML = '<div class="empty">Error loading requests: ' + esc(err.message || err) + '</div>';
+        })
+        .getMaterialReceivingQueue();
+    }
+
+    // ADDITIVE — GRN Check → Sent Requests "Delete": removes one complete request (every
+    // material line item, matched by Request ID) from Vendor Purchase Requests 2, plus any
+    // Goods Receipt/QC rows already recorded against it (server-side, see
+    // deleteVendorPurchaseRequest() in Code.gs). Confirmed first since it's irreversible.
+    // Receive & QC and every other action on this page are unchanged.
+    function deleteVprRequest(requestId) {
+      const confirmed = confirm(
+        'Delete request ' + requestId + '?\n\n' +
+        'This removes the complete request and all its material line items from GRN Check ' +
+        '(and any receiving/QC records already logged against it). This cannot be undone.'
+      );
+      if (!confirmed) return;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || !result.success) {
+            alert((result && result.message) || 'Could not delete this request.');
+            return;
+          }
+          // Remove it from the on-screen list immediately, without waiting on a full reload.
+          queue = queue.filter(function(g) { return String(g.requestId) !== String(requestId); });
+          renderQueue();
+          renderNotifications();
+        })
+        .withFailureHandler(function(err) {
+          alert('Could not delete this request: ' + (err.message || err));
+        })
+        .deleteVendorPurchaseRequest(requestId);
+    }
+
+    /* ---------------- Final Approval — pending Inventory update ---------------- */
+    function loadFinalApprovals() {
+      const wrap = document.getElementById('finalApprovalList');
+      wrap.innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderFinalApprovals(data || []); })
+        .withFailureHandler(function(err) {
+          wrap.innerHTML = '<div class="empty">Error loading final approvals: ' + esc(err.message || err) + '</div>';
+        })
+        .getPendingFinalApprovals();
+    }
+
+    function renderFinalApprovals(items) {
+      const wrap = document.getElementById('finalApprovalList');
+      if (!items.length) { wrap.innerHTML = '<div class="empty">Nothing awaiting final approval right now.</div>'; return; }
+      wrap.innerHTML = items.map(function(g) {
+        return '<div class="grn-summary" style="margin-bottom:12px;">' +
+          '<b>' + esc(g.grnId) + '</b> · ' + esc(g.requestId) + ' · ' + esc(g.vendorName) + ' — ' + esc(g.material) +
+          '<div class="grn-grid">' +
+            '<div><div class="g-label">Received</div><div class="g-value">' + esc(g.receivedQty) + '</div></div>' +
+            '<div><div class="g-label">Accepted</div><div class="g-value">' + esc(g.acceptedQty) + '</div></div>' +
+            '<div><div class="g-label">Rejected/Damaged</div><div class="g-value">' + esc(g.rejectedQty) + '</div></div>' +
+            '<div><div class="g-label">QC Status</div><div class="g-value">' + esc(g.qcStatus) + '</div></div>' +
+            '<div><div class="g-label">GRN Checked By</div><div class="g-value">' + esc(g.grnCheckedBy) + '</div></div>' +
+          '</div>' +
+          '<div style="margin-top:10px;">' +
+            '<label for="fa-remarks-' + esc(g.grnId) + '">Remarks (optional)</label>' +
+            '<textarea id="fa-remarks-' + esc(g.grnId) + '" style="width:100%;min-height:44px;"></textarea>' +
+          '</div>' +
+          '<div style="margin-top:8px;display:flex;gap:10px;">' +
+            '<button class="btn receive small" onclick="decideFinalApproval(\'' + escAttr(g.grnId) + '\', \'Approved\')">✅ Approve — add to Inventory</button>' +
+            '<button class="btn secondary small" onclick="decideFinalApproval(\'' + escAttr(g.grnId) + '\', \'Rejected\')">❌ Reject</button>' +
+          '</div>' +
+          '<div class="msg" id="fa-msg-' + esc(g.grnId) + '"></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function decideFinalApproval(grnId, decision) {
+      const remarksEl = document.getElementById('fa-remarks-' + grnId);
+      const remarks = remarksEl ? remarksEl.value.trim() : '';
+      google.script.run
+        .withSuccessHandler(function(result) {
+          showMsgIn('fa-msg-' + grnId, result.success ? 'success' : 'error', result.message);
+          if (result.success) {
+            loadFinalApprovals();
+            loadInventoryPending();
+            loadQueue(); // Arrived lines show the updated Approved/Rejected/Inventory state too
+          }
+        })
+        .withFailureHandler(function(err) {
+          showMsgIn('fa-msg-' + grnId, 'error', err.message || 'Something went wrong.');
+        })
+        .decideGrnFinalApproval(grnId, decision, remarks);
+    }
+
+    /* ---------------- ADDITIVE — Client / Material search ----------------
+       Case-insensitive, partial match. Every word typed must appear (in any order), so
+       "hdhmr 8 mm" finds "HDHMR BOTH SIDE — 8 MM ( 8 X 4 )". Client names are the internal ones
+       from "Vendor Purchase Client Mapping" (already joined in by getMaterialReceivingQueue);
+       a request with no client recorded is shown — and searchable — as General/Common Purchase,
+       exactly as its card already labels it. Both searches combine with each other and with the
+       status chips. Pure client-side over data already loaded, so it survives the 60s refresh. */
+    const GRN_DEFAULT_CLIENT = 'General/Common Purchase';
+    let grnSearchTimer = null;
+    function onGrnSearchInput() { clearTimeout(grnSearchTimer); grnSearchTimer = setTimeout(renderQueue, 150); }
+    function clearGrnSearch() {
+      document.getElementById('grnClientSearch').value = '';
+      document.getElementById('grnMaterialSearch').value = '';
+      renderQueue();
+      document.getElementById('grnClientSearch').focus();
+    }
+    function searchWords(v) { return String(v || '').toLowerCase().split(/\s+/).filter(Boolean); }
+    function matchesWords(text, words) { const t = String(text || '').toLowerCase(); return words.every(function(w) { return t.indexOf(w) !== -1; }); }
+    function grnClientLabel(g) { return g.clientName || GRN_DEFAULT_CLIENT; }
+    // Same name rule as the server (personKey_ in Code.gs): case, punctuation, spacing and a leading
+    // title (MR/MRS/MS/…) are ignored, so "mrs tanmayee godbole" finds "Tanmayee Godbole".
+    const PERSON_TITLES = ['mr', 'mrs', 'ms', 'miss', 'shri', 'shree', 'smt', 'kum', 'dr'];
+    function personTokens(n) { const t = String(n || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean); while (t.length > 1 && PERSON_TITLES.indexOf(t[0]) !== -1) t.shift(); return t; }
+    function clientMatches(g, query) {
+      const q = personTokens(query);
+      if (!q.length) return true;
+      const name = personTokens(grnClientLabel(g)).join(' '), compact = name.replace(/ /g, '');
+      return q.every(function(w) { return name.indexOf(w) !== -1; }) || compact.indexOf(q.join('')) !== -1;
+    }
+    function escQ(s) { return esc(s).replace(/"/g, '&quot;'); }
+    // Marks every matched word on the RAW text first, then escapes each piece — so a match can
+    // never land inside an HTML entity or tag.
+    function highlight(text, words) {
+      const raw = String(text == null ? '' : text), low = raw.toLowerCase(), hit = new Array(raw.length).fill(false);
+      words.forEach(function(w) { let i = low.indexOf(w); while (w && i !== -1) { for (let k = i; k < i + w.length; k++) hit[k] = true; i = low.indexOf(w, i + 1); } });
+      let out = '', open = false;
+      for (let i = 0; i < raw.length; i++) {
+        if (hit[i] && !open) { out += '<mark>'; open = true; }
+        if (!hit[i] && open) { out += '</mark>'; open = false; }
+        out += esc(raw[i]);
+      }
+      return out + (open ? '</mark>' : '');
+    }
+    function grnStatusText(it) {
+      if (!it.grn) return receivingStatusLabel(it.receivingStatus) + ' — not received';
+      return (it.partial ? 'Partially received (' + it.pendingQty + ' pending) · ' : '') + 'QC ' + (it.grn.qcStatus || '—') + ' · Final approval ' + (it.grn.finalApprovalStatus || 'Pending');
+    }
+    function grnInventoryText(it) {
+      const g = it.grn;
+      if (!g) return '—';
+      if (g.finalApprovalStatus === 'Pending') return 'Awaiting final approval';
+      if (g.finalApprovalStatus === 'Rejected') return 'Not updated (rejected)';
+      if (g.inventoryUpdated === 'Yes') return 'Updated';
+      if (g.inventoryUpdated === 'Pending') return 'Pending' + (g.inventoryUpdateNote ? ': ' + g.inventoryUpdateNote : '');
+      if (!(Number(g.acceptedQty) > 0)) return 'Nothing accepted';
+      return 'Not linked — add manually';
+    }
+    function refreshClientOptions() {
+      const seen = {};
+      queue.forEach(function(g) { const c = grnClientLabel(g); const k = personTokens(c).join(''); seen[k] = seen[k] || c; }); // one option per person
+      document.getElementById('grnClientOptions').innerHTML = Object.keys(seen).map(function(k) { return seen[k]; })
+        .sort(function(a, b) { return a.localeCompare(b); })
+        .map(function(c) { return '<option value="' + escQ(c) + '"></option>'; }).join('');
+    }
+    function scrollToRequest(requestId) {
+      const el = Array.prototype.find.call(document.querySelectorAll('.request-card'), function(c) { return c.getAttribute('data-req') === requestId; });
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.style.boxShadow = '0 0 0 3px rgba(37,99,235,.35)'; setTimeout(function() { el.style.boxShadow = ''; }, 1600); }
+    }
+    function renderGrnSearchResults(clientWords, materialWords, matches) {
+      const box = document.getElementById('grnSearchResults');
+      const count = document.getElementById('grnSearchCount');
+      if (!clientWords.length && !materialWords.length) { box.innerHTML = ''; count.textContent = ''; return; }
+      const reqCount = Object.keys(matches.reduce(function(m, x) { m[x.g.requestId] = 1; return m; }, {})).length;
+      count.textContent = matches.length
+        ? matches.length + ' material line(s) in ' + reqCount + ' purchase order(s) match' + (currentFilter !== 'all' ? ' (status filter: ' + receivingStatusLabel(currentFilter) + ')' : '') + '. Select a row to jump to its card.'
+        : 'No purchase orders or GRN records match this search' + (currentFilter !== 'all' ? ' and status filter' : '') + '.';
+      if (!matches.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="search-table-wrap"><table class="search-table"><thead><tr>' +
+        '<th>PO / Request ID</th><th>Client</th><th>Vendor</th><th>Material</th><th>Specification</th>' +
+        '<th class="num">Ordered</th><th class="num">Received</th><th class="num">Accepted</th><th class="num">Rejected</th><th>Unit</th>' +
+        '<th>GRN status</th><th>Inventory update</th></tr></thead><tbody>' +
+        matches.map(function(x) {
+          const g = x.g, it = x.it, grn = it.grn;
+          const unit = it.unit || (grn && grn.unit) || '';
+          return '<tr data-req="' + escQ(g.requestId) + '" onclick="scrollToRequest(this.getAttribute(\'data-req\'))">' +
+            '<td><b>PO-' + esc(g.requestId) + '</b>' + (grn ? '<br><span class="client-default">' + esc(grn.grnId) + '</span>' : '') + '</td>' +
+            '<td>' + highlight(grnClientLabel(g), clientWords) + (g.clientName ? '' : '<br><span class="client-default">no client recorded</span>') + '</td>' +
+            '<td>' + esc(g.vendorName) + '</td>' +
+            '<td>' + highlight(it.material, materialWords) + '</td>' +
+            '<td>' + highlight(it.specification || '', materialWords) + '</td>' +
+            '<td class="num">' + esc(it.requiredQty) + '</td>' +
+            '<td class="num">' + (grn ? esc(grn.receivedQty) : '—') + '</td>' +
+            '<td class="num">' + (grn ? esc(grn.acceptedQty) : '—') + '</td>' +
+            '<td class="num">' + (grn ? esc(grn.rejectedQty) : '—') + '</td>' +
+            '<td>' + (unit ? esc(unit) : '<span class="client-default">—</span>') + '</td>' +
+            '<td>' + esc(grnStatusText(it)) + '</td>' +
+            '<td>' + esc(grnInventoryText(it)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    function renderQueue() {
+      const wrap = document.getElementById('queueList');
+      refreshClientOptions();
+      const clientWords = searchWords(document.getElementById('grnClientSearch').value);
+      const materialWords = searchWords(document.getElementById('grnMaterialSearch').value);
+      const matches = [];
+      const groups = queue
+        .map(function(g) {
+          if (clientWords.length && !clientMatches(g, document.getElementById('grnClientSearch').value)) return { g: g, items: [] };
+          const items = (currentFilter === 'all' ? g.items : g.items.filter(function(it) { return currentFilter === 'Partial' ? !!it.partial : it.receivingStatus === currentFilter; }))
+            .filter(function(it) { return !materialWords.length || matchesWords((it.material || '') + ' ' + (it.specification || ''), materialWords); });
+          items.forEach(function(it) { matches.push({ g: g, it: it }); });
+          return { g: g, items: items };
+        })
+        .filter(function(x) { return x.items.length > 0; });
+      renderGrnSearchResults(clientWords, materialWords, matches);
+
+      if (!groups.length) {
+        wrap.innerHTML = '<div class="empty">' + (queue.length ? ((clientWords.length || materialWords.length) ? 'No requests match this search.' : 'No materials match this filter.') : 'No vendor purchase requests sent yet.') + '</div>';
+        return;
+      }
+
+      wrap.innerHTML = groups.map(function(x) {
+        const g = x.g;
+        const linesHtml = x.items.map(function(it) { return renderLine(it); }).join('');
+        return '<div class="request-card" data-req="' + escQ(g.requestId) + '">' +
+          '<div class="request-head">' +
+            '<div><div class="request-id">' + esc(g.requestId) + '</div>' +
+              '<div class="request-sub">' + esc(g.vendorName) + ' · sent ' + esc(g.date) + '</div>' +
+              '<div class="request-sub">Client (internal): ' + esc(g.clientName || 'General/Common Purchase') + '</div></div>' +
+            '<button class="btn secondary small" style="background:#fef2f2;color:#b91c1c;" onclick="deleteVprRequest(\'' + escAttr(g.requestId) + '\')">🗑 Delete</button>' +
+          '</div>' +
+          linesHtml +
+        '</div>';
+      }).join('');
+    }
+
+    function renderLine(it) {
+      const statusClass = it.receivingStatus.replace(/\s+/g, '');
+      const orderedRateText = (it.ratePerUnit || it.ratePerUnit === 0) ? (' @ ' + esc(it.ratePerUnit) + '/unit') : '';
+      const meta = 'Ordered: <b>' + esc(it.requiredQty) + ' ' + esc(it.unit || '') + '</b>' + orderedRateText +
+        (it.totalAmount || it.totalAmount === 0 ? ' = ' + esc(it.totalAmount) : '') +
+        (it.expectedDate ? ' · Expected: ' + esc(it.expectedDate) : '') +
+        (it.remarks ? ' · ' + esc(it.remarks) : '');
+
+      let actionsHtml;
+      let extraHtml = '';
+      if (it.receivingStatus === 'Arrived' && it.grn) {
+        const grn = it.grn;
+        actionsHtml = it.partial
+          ? '<span class="status-pill Partial">Partially Received · ' + esc(it.pendingQty) + ' ' + esc(it.unit || '') + ' pending</span>'   // ADDITIVE
+          : '<span class="status-pill ' + statusClass + '">Arrived</span>';
+        const photos = (grn.photoUrls || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        let invClass, invText;
+        if (grn.finalApprovalStatus === 'Pending') {
+          invClass = 'pending';
+          invText = '⏳ Awaiting Purchase Team final approval — Inventory not yet updated';
+        } else if (grn.finalApprovalStatus === 'Rejected') {
+          invClass = 'no';
+          invText = '❌ Rejected at final approval (' + esc(grn.finalApprovalBy || '') + ') — Inventory NOT updated';
+        } else if (grn.inventoryUpdated === 'Yes') {
+          invClass = 'yes';
+          invText = '✅ ' + esc(grn.acceptedQty) + ' ' + esc(it.unit || '') + ' added to Inventory (Approved)';
+        } else if (grn.inventoryUpdated === 'Pending') {
+          invClass = 'pending';
+          invText = '⚠️ Approved — Inventory update pending: ' + esc(grn.inventoryUpdateNote || 'retry from "Inventory update pending"');
+        } else if (!(Number(grn.acceptedQty) > 0)) {
+          invClass = 'no';
+          invText = 'Approved — no accepted quantity, nothing added to Inventory';
+        } else {
+          invClass = 'no';
+          invText = '⚠️ Approved, but not linked to Inventory — add ' + esc(grn.acceptedQty) + ' unit(s) manually via Store Management';
+        }
+        const rateStatusClass = String(grn.rateStatus || '').replace(/\s+/g, '');
+        const rateStatusHtml = grn.rateStatus
+          ? '<span class="rate-pill ' + rateStatusClass + '">' + esc(grn.rateStatus) + '</span>'
+          : '';
+        extraHtml = '<div class="grn-summary">' +
+          '<b>' + esc(grn.grnId) + '</b> · <span class="qc-pill ' + esc(grn.qcStatus) + '">' + esc(grn.qcStatus) + '</span> ' + rateStatusHtml +
+          '<div class="grn-grid">' +
+            '<div><div class="g-label">Requested</div><div class="g-value">' + esc(grn.orderedQty) + '</div></div>' +
+            '<div><div class="g-label">Received</div><div class="g-value">' + esc(grn.receivedQty) + '</div></div>' +
+            '<div><div class="g-label">Accepted</div><div class="g-value">' + esc(grn.acceptedQty) + '</div></div>' +
+            '<div><div class="g-label">Rejected/Damaged</div><div class="g-value">' + esc(grn.rejectedQty) + '</div></div>' +
+            '<div><div class="g-label">Ordered Rate</div><div class="g-value">' + esc(grn.orderedRate) + '</div></div>' +
+            '<div><div class="g-label">Received Rate</div><div class="g-value">' + esc(grn.receivedRate) + '</div></div>' +
+            '<div><div class="g-label">Rate Diff.</div><div class="g-value">' + (grn.rateDifferenceAmount > 0 ? '+' : '') + esc(grn.rateDifferenceAmount) + '</div></div>' +
+            '<div><div class="g-label">Received Amount</div><div class="g-value">' + esc(grn.receivedAmount) + '</div></div>' +
+            '<div><div class="g-label">Accepted Amount</div><div class="g-value">' + esc(grn.acceptedAmount) + '</div></div>' +
+            '<div><div class="g-label">Received By</div><div class="g-value">' + esc(grn.receivedBy) + '</div></div>' +
+            '<div><div class="g-label">GRN Checked By</div><div class="g-value">' + esc(grn.grnCheckedBy) + '</div></div>' +
+          '</div>' +
+          (Number(grn.orderedQty) > Number(grn.receivedQty)
+            ? '<div class="pending-note">Pending: <b>' + esc(Number(grn.orderedQty) - Number(grn.receivedQty)) + ' ' + esc(it.unit || '') + '</b>' +
+              (grn.remainingQtyRemarks ? ' — ' + esc(grn.remainingQtyRemarks) : '') + '</div>'
+            : '') +
+          (grn.remarks ? '<div style="margin-top:6px;">' + esc(grn.remarks) + '</div>' : '') +
+          (grn.challanNumber ? '<div style="margin-top:4px;">Challan/Invoice: <b>' + esc(grn.challanNumber) + '</b></div>' : '') +
+          '<div style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;">' +
+            // ADDITIVE — all of this receipt's damage/rejection photos are now combined into one
+            // PDF server-side (see submitGoodsReceipt() in Code.gs), so there is normally just
+            // one link here; the .map() still handles multiple for any older GRN entry recorded
+            // before this change.
+            photos.map(function(p, i) { return '<a href="' + p + '" target="_blank">' + (photos.length > 1 ? 'Photos (PDF) ' + (i + 1) : 'View Photos (PDF)') + '</a>'; }).join('') +
+            (grn.challanPhotoUrl ? '<a href="' + grn.challanPhotoUrl + '" target="_blank">Challan/Invoice (PDF)</a>' : '') +
+          '</div>' +
+          '<div class="inv-flag ' + invClass + '">' + invText + '</div>' +
+        '</div>' +
+        renderRatingBlock(grn);
+      } else {
+        actionsHtml = '<span class="status-pill ' + statusClass + '">' + esc(receivingStatusLabel(it.receivingStatus)) + '</span>' +
+          '<button class="btn receive small" onclick="openGrnModal(' + it.vprRow + ')">Receive &amp; QC</button>';
+      }
+
+      return '<div class="line-row">' +
+        '<div class="line-info"><div class="lname">' + esc(it.material) + (it.specification ? ' <span style="color:#9ca3af;">(' + esc(it.specification) + ')</span>' : '') + '</div>' +
+          '<div class="lmeta">' + meta + '</div>' + extraHtml +
+        '</div>' +
+        '<div class="line-actions">' + actionsHtml + '</div>' +
+      '</div>';
+    }
+
+    function renderRatingBlock(grn) {
+      if (!grn.rating) return ''; // pre-existing GRN from before auto-rating existed — nothing to show
+      const r = grn.rating;
+      return '<div class="rated-summary">' +
+        '<span class="rs-overall">⭐ Overall Score: <b>' + esc(r.overallScore) + '</b></span>' +
+        ' <span style="color:#6b7280;">(' + esc(r.ratingId) + ' — auto-calculated)</span>' +
+        '<div class="rs-grid">' +
+          '<div><div class="rs-label">Timely Delivery</div><div class="rs-value">' + esc(r.timelyDelivery) + '/5</div></div>' +
+          '<div><div class="rs-label">Quality</div><div class="rs-value">' + esc(r.quality) + '/5</div></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function escAttr(s) {
+      return String(s === undefined || s === null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    /* ---------------- GRN / QC modal ---------------- */
+    function findLineByVprRow(vprRow) {
+      for (let i = 0; i < queue.length; i++) {
+        const found = queue[i].items.find(function(it) { return it.vprRow === vprRow; });
+        if (found) return { line: found, group: queue[i] };
+      }
+      return null;
+    }
+
+    function openGrnModal(vprRow) {
+      const found = findLineByVprRow(vprRow);
+      if (!found) return;
+      activeVprRow = vprRow;
+      activeLineCheck = { requestId: found.group.requestId, material: found.line.material || '' };   // FIX — verified server-side
+      activeOrderedQty = Number(found.line.requiredQty) || 0;
+      document.getElementById('grnModalSub').textContent =
+        found.group.requestId + ' · ' + found.group.vendorName + ' · ' + found.line.material +
+        (found.line.specification ? ' (' + found.line.specification + ')' : '') +
+        ' · Ordered ' + found.line.requiredQty + ' ' + (found.line.unit || '');
+      document.getElementById('grnReceivedQty').value = found.line.requiredQty || '';
+      document.getElementById('grnAcceptedQty').value = '';
+      document.getElementById('grnRejectedQty').value = '';
+      document.getElementById('grnOrderedRate').value = (found.line.ratePerUnit || found.line.ratePerUnit === 0) ? found.line.ratePerUnit : '—';
+      document.getElementById('grnReceivedRate').value = '';
+      document.getElementById('ratePreview').textContent = '';
+      document.getElementById('grnQcStatus').value = 'Passed';
+      document.getElementById('grnChallanNo').value = '';
+      document.getElementById('grnCheckedBy').value = '';
+      document.getElementById('grnRemarks').value = '';
+      document.getElementById('grnRemainingRemarks').value = '';
+      document.getElementById('grnRemainingWrap').style.display = 'none';
+      document.getElementById('grnPhotos').value = '';
+      document.getElementById('grnChallanPhoto').value = '';
+      document.getElementById('grnMsg').style.display = 'none';
+      document.getElementById('grnModalOverlay').classList.add('open');
+    }
+
+    // Live preview only — the server always derives the authoritative Rate Status itself by
+    // comparing the saved Ordered Rate against the submitted Received Rate.
+    function updateRatePreview() {
+      const orderedText = document.getElementById('grnOrderedRate').value;
+      const ordered = Number(orderedText);
+      const receivedEl = document.getElementById('grnReceivedRate');
+      const received = Number(receivedEl.value);
+      const preview = document.getElementById('ratePreview');
+      if (orderedText === '—' || receivedEl.value === '' || isNaN(received)) { preview.textContent = ''; return; }
+      if (Math.round(ordered * 100) === Math.round(received * 100)) {
+        preview.textContent = '✅ Rate Matched';
+      } else {
+        const diff = Math.round((received - ordered) * 100) / 100;
+        preview.textContent = '⚠️ Rate Difference: ' + (diff > 0 ? '+' : '') + diff + '/unit vs ordered';
+      }
+    }
+
+    function closeGrnModal() {
+      document.getElementById('grnModalOverlay').classList.remove('open');
+      activeVprRow = null;
+    }
+
+    /* ---------------- Vendor Rating ----------------
+       Fully automatic now (see autoRateGrnAndSave_ in Code.gs) — Timely Delivery and Quality
+       are computed server-side the moment a GRN is submitted, so there is no rating UI here
+       to build or wire up; renderRatingBlock() above just displays what submitGrn() gets back. */
+
+    // Convenience: typing Received (with Accepted/Rejected still blank) defaults Accepted to
+    // the full received amount and Rejected to 0 — both remain freely editable afterwards.
+    // Rejected/Damaged Qty is always Received − Accepted, recalculated live on every keystroke of
+    // either field — it is never typed in directly (the field is readonly). Defaults Accepted to
+    // the full Received Qty the first time Received is entered, same convenience as before.
+    function autoSplitQty(edited) {
+      const received = Number(document.getElementById('grnReceivedQty').value) || 0;
+      const acceptedEl = document.getElementById('grnAcceptedQty');
+      const rejectedEl = document.getElementById('grnRejectedQty');
+      if (!edited && acceptedEl.value === '') {
+        acceptedEl.value = received;
+      }
+      const accepted = Number(acceptedEl.value) || 0;
+      rejectedEl.value = Math.max(0, received - accepted);
+
+      // "Remaining material" remarks only makes sense when this shipment didn't fully cover the
+      // Ordered Qty — i.e. more is still expected from the vendor beyond what arrived today.
+      const remainingWrap = document.getElementById('grnRemainingWrap');
+      remainingWrap.style.display = (received < activeOrderedQty) ? 'block' : 'none';
+    }
+
+    function readFileAsPayload(file) {
+      return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function() { resolve({ base64: reader.result.split(',')[1], mime: file.type, name: file.name }); };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function submitGrn() {
+      const receivedQty = Number(document.getElementById('grnReceivedQty').value);
+      const acceptedQty = Number(document.getElementById('grnAcceptedQty').value);
+      const qcStatus = document.getElementById('grnQcStatus').value;
+      const grnCheckedBy = document.getElementById('grnCheckedBy').value.trim();
+      const remarks = document.getElementById('grnRemarks').value.trim();
+      const remainingQtyRemarks = document.getElementById('grnRemainingRemarks').value.trim();
+      const challanNumber = document.getElementById('grnChallanNo').value.trim();
+      const receivedRateStr = document.getElementById('grnReceivedRate').value;
+
+      if (!receivedQty || receivedQty <= 0) { showMsgIn('grnMsg', 'error', 'Enter a valid Received Qty.'); return; }
+      if (document.getElementById('grnAcceptedQty').value === '' || acceptedQty < 0) {
+        showMsgIn('grnMsg', 'error', 'Enter a valid Accepted Qty.'); return;
+      }
+      if (acceptedQty > receivedQty) {
+        showMsgIn('grnMsg', 'error', 'Accepted Qty (' + acceptedQty + ') cannot exceed Received Qty (' + receivedQty + ').');
+        return;
+      }
+      if (receivedRateStr === '' || isNaN(Number(receivedRateStr)) || Number(receivedRateStr) < 0) {
+        showMsgIn('grnMsg', 'error', 'Enter the actual Received Rate per unit.');
+        return;
+      }
+      if (!grnCheckedBy) {
+        showMsgIn('grnMsg', 'error', 'Enter the name of the person who performed the GRN/QC check.');
+        return;
+      }
+      const photoFiles = Array.from(document.getElementById('grnPhotos').files || []);
+      if ((receivedQty - acceptedQty) > 0 && !photoFiles.length) {
+        showMsgIn('grnMsg', 'error', 'Upload at least one photo of the damaged/rejected quantity before submitting.');
+        return;
+      }
+
+      const btn = document.getElementById('grnSubmitBtn');
+      btn.disabled = true;
+      showMsgIn('grnMsg', 'success', 'Uploading…');
+
+      const challanFile = document.getElementById('grnChallanPhoto').files[0] || null;
+
+      Promise.all(photoFiles.map(readFileAsPayload))
+        .then(function(photos) {
+          const challanPromise = challanFile ? readFileAsPayload(challanFile) : Promise.resolve(null);
+          return challanPromise.then(function(challanPhoto) { return { photos: photos, challanPhoto: challanPhoto }; });
+        })
+        .then(function(uploaded) {
+          const payload = {
+            vprRow: activeVprRow,
+            // FIX — lets the server confirm this row is still the same line (rows shift when a
+            // request is deleted); a mismatch is refused instead of saving against another line.
+            requestId: activeLineCheck ? activeLineCheck.requestId : '',
+            material: activeLineCheck ? activeLineCheck.material : '',
+            receivedQty: receivedQty,
+            acceptedQty: acceptedQty,
+            // Rejected/Damaged Qty is NOT sent — the server always derives it as Received −
+            // Accepted (see submitGoodsReceipt/validateGrnPayload_ in code.gs) so it can never
+            // be wrong or out of sync with what's actually saved.
+            qcStatus: qcStatus,
+            grnCheckedBy: grnCheckedBy,
+            remarks: remarks,
+            remainingQtyRemarks: remainingQtyRemarks,
+            receivedRate: Number(receivedRateStr),
+            challanNumber: challanNumber,
+            photos: uploaded.photos,
+            challanPhotoBase64: uploaded.challanPhoto ? uploaded.challanPhoto.base64 : '',
+            challanPhotoMime: uploaded.challanPhoto ? uploaded.challanPhoto.mime : '',
+            challanPhotoName: uploaded.challanPhoto ? uploaded.challanPhoto.name : ''
+          };
+          google.script.run
+            .withSuccessHandler(function(result) {
+              btn.disabled = false;
+              showMsgIn('grnMsg', result.success ? 'success' : 'error', result.message);
+              if (result.success) {
+                loadQueue();
+                setTimeout(closeGrnModal, 900);
+              }
+            })
+            .withFailureHandler(function(err) {
+              btn.disabled = false;
+              showMsgIn('grnMsg', 'error', err.message || 'Something went wrong.');
+            })
+            .submitGoodsReceipt(payload);
+        })
+        .catch(function() {
+          btn.disabled = false;
+          showMsgIn('grnMsg', 'error', 'Could not read one of the selected photos. Please try again.');
+        });
+    }
+
+    /* ---------------- Helpers ---------------- */
+    /* ---------------- Inventory update pending — retry ---------------- */
+    let invItemsLoaded = false, invItemByLabel = {};
+    function loadInventoryItemsForLink() {
+      if (invItemsLoaded) return;
+      google.script.run.withSuccessHandler(function(items) {
+        invItemsLoaded = true; invItemByLabel = {};
+        document.getElementById('invItemOptions').innerHTML = (items || []).map(function(i) {
+          const label = i.itemId + ' · ' + i.label + (i.unit ? ' (' + i.unit + ')' : '');
+          invItemByLabel[label] = i.itemId;
+          return '<option value="' + esc(label) + '"></option>';
+        }).join('');
+      }).getInventoryItemsForGrnLink();
+    }
+    function loadInventoryPending() {
+      const wrap = document.getElementById('inventoryPendingList');
+      if (!wrap) return;
+      google.script.run
+        .withSuccessHandler(function(items) {
+          items = items || [];
+          if (!items.length) { wrap.innerHTML = '<div class="empty">No approved GRNs are waiting for an Inventory update.</div>'; return; }
+          loadInventoryItemsForLink();
+          wrap.innerHTML = items.map(function(g) {
+            return '<div class="grn-summary" style="margin-bottom:12px;">' +
+              '<b>' + esc(g.grnId) + '</b> · ' + esc(g.requestId) + ' · ' + esc(g.vendorName) + ' — ' + esc(g.material) +
+              ' · Accepted <b>' + esc(g.acceptedQty) + ' ' + esc(g.unit || '') + '</b>' +
+              '<div class="msg error" style="display:block;margin-top:6px;">' + esc(g.inventoryUpdateNote || 'Inventory not updated yet.') + '</div>' +
+              '<div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
+                '<input id="inv-pick-' + esc(g.grnId) + '" list="invItemOptions" placeholder="Inventory item (optional — blank uses the linked item)" style="flex:1;min-width:260px;">' +
+                '<button class="btn receive small" onclick="retryInventoryUpdate(\'' + escAttr(g.grnId) + '\')">↻ Retry Inventory update</button>' +
+                // ADDITIVE — for a genuinely new material (e.g. "Laminate") that has no Inventory
+                // match at all: create the item and apply this GRN to it in one click, instead of
+                // two separate steps the user has to remember to connect.
+                '<button class="btn secondary small" onclick="toggleCreateNewItem(\'' + escAttr(g.grnId) + '\')">+ New Inventory item</button>' +
+                // ADDITIVE — closes out a GRN whose stock was already added to Inventory by hand
+                // (e.g. in Store Management) before this panel existed — WITHOUT adding any stock,
+                // so clicking Retry afterwards can never add it a second time.
+                '<button class="btn secondary small" onclick="markGrnHandled(\'' + escAttr(g.grnId) + '\')">✓ Already added manually</button>' +
+              '</div>' +
+              // ADDITIVE — "+ New Inventory item" mini-form, hidden until toggled. Same fields/
+              // validation as Store Management's "Add New Material" (createInventoryItemForGrn()
+              // reuses that exact logic server-side) — Quantity is deliberately NOT asked here:
+              // this GRN's own Accepted Qty is added automatically right after the item is
+              // created, so there is no separate "opening stock" number to get wrong or double up.
+              '<div id="newitem-' + esc(g.grnId) + '" style="display:none;margin-top:10px;padding:10px;border:1px dashed #cbd5e1;border-radius:8px;">' +
+                '<div style="font-size:12px;color:#6b7280;margin-bottom:8px;">Create a brand-new Inventory item for "' + esc(g.material) +
+                  '" and add this GRN\'s accepted ' + esc(g.acceptedQty) + ' ' + esc(g.unit || '') + ' to it.</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<input id="newitem-id-' + esc(g.grnId) + '" placeholder="Item ID / SKU *" style="width:150px;">' +
+                  '<input id="newitem-name-' + esc(g.grnId) + '" placeholder="Material Name *" value="' + escAttr(g.material || '') + '" style="width:200px;">' +
+                  '<select id="newitem-type-' + esc(g.grnId) + '" style="width:190px;">' +
+                    '<option value="Hardware">Hardware</option>' +
+                    '<option value="Board &amp; Surface Material">Board &amp; Surface Material</option>' +
+                  '</select>' +
+                  '<input id="newitem-category-' + esc(g.grnId) + '" placeholder="Category *" value="' + escAttr(g.specification || '') + '" style="width:160px;">' +
+                  '<input id="newitem-unit-' + esc(g.grnId) + '" placeholder="Unit" value="' + escAttr(g.unit || '') + '" style="width:90px;">' +
+                  '<input id="newitem-price-' + esc(g.grnId) + '" type="number" min="0" step="any" placeholder="Unit Price" value="' + esc(g.receivedRate || g.orderedRate || '') + '" style="width:120px;">' +
+                '</div>' +
+                '<button class="btn receive small" style="margin-top:8px;" onclick="createNewItemForGrn(\'' + escAttr(g.grnId) + '\')">Create item &amp; add ' + esc(g.acceptedQty) + ' ' + esc(g.unit || '') + '</button>' +
+              '</div>' +
+              '<div class="msg" id="inv-msg-' + esc(g.grnId) + '"></div>' +
+            '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) { wrap.innerHTML = '<div class="empty">Error loading: ' + esc(err.message || err) + '</div>'; })
+        .getGrnInventoryPending();
+    }
+    function retryInventoryUpdate(grnId) {
+      const pick = document.getElementById('inv-pick-' + grnId);
+      const raw = pick ? pick.value.trim() : '';
+      const overrideId = raw ? (invItemByLabel[raw] || raw.split(' · ')[0].trim()) : '';
+      google.script.run
+        .withSuccessHandler(function(result) {
+          showMsgIn('inv-msg-' + grnId, result.success ? 'success' : 'error', result.message);
+          if (result.success) { loadInventoryPending(); loadQueue(); }
+        })
+        .withFailureHandler(function(err) { showMsgIn('inv-msg-' + grnId, 'error', err.message || 'Something went wrong.'); })
+        .retryGrnInventoryUpdate(grnId, overrideId);
+    }
+    // ADDITIVE — toggles the "+ New Inventory item" mini-form open/closed. Panel layout/styling
+    // is otherwise completely unchanged.
+    function toggleCreateNewItem(grnId) {
+      const box = document.getElementById('newitem-' + grnId);
+      if (!box) return;
+      box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+    }
+    // ADDITIVE — creates the new Inventory item (same fields/validation as Store Management's
+    // "Add New Material") and, in the same action, applies this GRN's Accepted Qty to it. Qty is
+    // always sent as 0 here — createInventoryItemForGrn() adds the real Accepted Qty itself, via
+    // the usual locked/duplicate-guarded GRN→Inventory path, so it is never counted twice.
+    function createNewItemForGrn(grnId) {
+      const g = function(suffix) { const el = document.getElementById('newitem-' + suffix + '-' + grnId); return el ? el.value : ''; };
+      const payload = {
+        itemId: g('id').trim(), itemName: g('name').trim(), materialType: g('type'),
+        category: g('category').trim(), unit: g('unit').trim(), qty: 0, unitPrice: g('price')
+      };
+      google.script.run
+        .withSuccessHandler(function(result) {
+          showMsgIn('inv-msg-' + grnId, result.success ? 'success' : 'error', result.message);
+          if (result.success) { invItemsLoaded = false; loadInventoryPending(); loadQueue(); }
+        })
+        .withFailureHandler(function(err) { showMsgIn('inv-msg-' + grnId, 'error', err.message || 'Something went wrong.'); })
+        .createInventoryItemForGrn(grnId, payload);
+    }
+    // ADDITIVE — closes out a legacy/stuck GRN that was already added to Inventory by hand,
+    // without adding any stock. Reuses the same (optional) Inventory-item picker box as Retry —
+    // only for record-keeping here, never to change a quantity.
+    function markGrnHandled(grnId) {
+      if (!confirm('Mark this GRN as already added to Inventory manually?\n\nThis will close it out WITHOUT adding any stock. Only use this if someone already added the received stock by hand in Store Management — otherwise use "Retry Inventory update" instead.')) return;
+      const pick = document.getElementById('inv-pick-' + grnId);
+      const raw = pick ? pick.value.trim() : '';
+      const overrideId = raw ? (invItemByLabel[raw] || raw.split(' · ')[0].trim()) : '';
+      google.script.run
+        .withSuccessHandler(function(result) {
+          showMsgIn('inv-msg-' + grnId, result.success ? 'success' : 'error', result.message);
+          if (result.success) { loadInventoryPending(); loadQueue(); }
+        })
+        .withFailureHandler(function(err) { showMsgIn('inv-msg-' + grnId, 'error', err.message || 'Something went wrong.'); })
+        .markGrnInventoryHandled(grnId, overrideId, '');
+    }
+
+    function showMsgIn(id, cls, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg ' + cls;
+      el.textContent = text;
+      el.style.display = 'block';
+    }
+    function esc(s) {
+      return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ADDITIVE — display-only relabel: the underlying receivingStatus value ('In Progress' /
+    // 'Delayed' / 'Arrived') is unchanged everywhere (filtering, CSS status classes, server
+    // data) — only the text shown for 'In Progress' becomes "Pending Receiving/QC" so a freshly
+    // placed order reads clearly as awaiting receiving/QC. 'Delayed' and 'Arrived' still show
+    // as-is so that distinction stays visible.
+    function receivingStatusLabel(status) {
+      return status === 'In Progress' ? 'Pending Receiving/QC' : (status === 'Partial' ? 'Partially Received' : status);
+    }
+
+    /* ---------------- Notification bell — pending / delayed deliveries ---------------- */
+    // Pending Qty is always DERIVED, never stored: Required Qty (from the Vendor Purchase
+    // Request line, already loaded in `queue`) minus whatever's actually arrived so far (0 if
+    // nothing has arrived yet, from the line's own GRN if one exists). Recomputed fresh every
+    // time loadQueue() refreshes `queue`, so the bell can never drift from what the page itself
+    // shows, and never needs its own separate sheet read.
+    function formatDueDate(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return d.getDate() + ' ' + months[d.getMonth()];
+    }
+
+    function isOverdueClient(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return false;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime() < today.getTime();
+    }
+
+    function computeNotifications() {
+      const list = [];
+      queue.forEach(function(group) {
+        group.items.forEach(function(item) {
+          const required = Number(item.requiredQty) || 0;
+          const received = item.grn ? (Number(item.grn.receivedQty) || 0) : 0;
+          const pending = required - received;
+          if (pending <= 0) return; // fully received — nothing to notify about
+          list.push({
+            vendorName: group.vendorName,
+            material: item.material,
+            received: received,
+            required: required,
+            pending: pending,
+            expectedDate: item.expectedDate || '',
+            dueLabel: formatDueDate(item.expectedDate),
+            overdue: isOverdueClient(item.expectedDate)
+          });
+        });
+      });
+      // Overdue first, then soonest due date, so the most urgent deliveries surface at the top.
+      list.sort(function(a, b) {
+        if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+        return String(a.expectedDate).localeCompare(String(b.expectedDate));
+      });
+      return list;
+    }
+
+    function renderNotifications() {
+      const notifications = computeNotifications();
+      const badge = document.getElementById('notifBadge');
+      const list = document.getElementById('notifList');
+
+      if (!notifications.length) {
+        badge.style.display = 'none';
+        list.innerHTML = '<div class="notif-empty">No pending or delayed deliveries. 🎉</div>';
+        return;
+      }
+
+      badge.style.display = 'flex';
+      badge.textContent = notifications.length > 99 ? '99+' : notifications.length;
+
+      list.innerHTML = notifications.map(function(n) {
+        if (n.overdue) {
+          return '<div class="notif-item notif-overdue">⚠ ' + esc(n.vendorName) + ' – ' + esc(n.material) + ': ' +
+            n.pending + ' pending | Due: ' + esc(n.dueLabel) + ' | DELAYED</div>';
+        }
+        return '<div class="notif-item">' + esc(n.vendorName) + ' – ' + esc(n.material) + ': ' +
+          n.received + '/' + n.required + ' received | ' + n.pending + ' pending | Due: ' + esc(n.dueLabel) + '</div>';
+      }).join('');
+    }
+
+    function toggleNotifPanel(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('notifPanel').classList.toggle('open');
+    }
+
+    document.addEventListener('click', function(e) {
+      const panel = document.getElementById('notifPanel');
+      const wrap = document.getElementById('notifBellWrap');
+      if (panel.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+        panel.classList.remove('open');
+      }
+    });
+
+    /* ---------------- Init ---------------- */
+    loadWhoAmI();
+    loadQueue();
+    loadFinalApprovals();
+    loadInventoryPending();
+    // Keeps the queue, notification bell, AND the Final Approval list current on their own —
+    // e.g. a delivery that just crossed its due date, a GRN someone else just recorded, or a
+    // decision someone else just made — without anyone needing to click Refresh.
+    setInterval(function() { loadQueue(); loadFinalApprovals(); loadInventoryPending(); }, 60000);
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

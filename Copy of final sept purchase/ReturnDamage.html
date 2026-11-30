@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    /* ============================================================
+       MOBILE-FIRST: base rules target small screens first (single
+       column, large touch targets, no horizontal scroll); the
+       @media (min-width: 680px) block upgrades for desktop/tablet.
+       ============================================================ */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(124,58,237,0.15); }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 12px; color: #1f2937; overflow-x: hidden; }
+    .card { max-width: 660px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 16px 14px 18px; }
+    h1 { font-size: 19px; margin: 0 0 4px; color: #111827; }
+    h2 { font-size: 14px; margin: 22px 0 10px; color: #111827; }
+    p.subtitle { margin: 0 0 18px; color: #6b7280; font-size: 13px; line-height: 1.5; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: #374151; }
+    input[type=text], input[type=number], input[type=file], select, textarea {
+      width: 100%; padding: 12px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px; background: #fff; font-family: inherit; min-height: 46px;
+    }
+    input[type=file] { padding: 10px 12px; min-height: 46px; }
+    textarea { resize: vertical; min-height: 70px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 4px; }
+    .stock-note { font-size: 12px; color: #6b7280; margin-top: 6px; }
+    .stock-note b { color: #111827; }
+    hr.divider { border: none; border-top: 1px solid #e5e7eb; margin: 22px 0; }
+
+    button.add-item-btn { margin-top: 18px; width: 100%; padding: 14px; background: #eef2ff; color: #3730a3; border: 1px dashed #a5b4fc; border-radius: 10px; font-size: 14.5px; font-weight: 700; cursor: pointer; min-height: 50px; }
+    button.add-item-btn:hover { background: #e0e7ff; }
+
+    button.submit-btn { margin-top: 22px; width: 100%; padding: 15px; background: #7c3aed; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 52px; }
+    button.submit-btn:disabled { background: #c4b5fd; cursor: not-allowed; }
+    #msg { margin-top: 14px; font-size: 13px; padding: 10px 12px; border-radius: 8px; display: none; }
+    #msg.success { background: #ecfdf5; color: #047857; display: block; }
+    #msg.error { background: #fef2f2; color: #b91c1c; display: block; }
+
+    .section-title { font-size: 15px; margin: 26px 0 10px; color: #111827; }
+    .item-card { background: #f9fafb; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; font-size: 12.5px; }
+    .item-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .item-title { font-weight: 700; color: #111827; }
+    .type-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+    .type-badge.Normal { background: #eff6ff; color: #1e3a8a; }
+    .type-badge.Damaged { background: #fee2e2; color: #991b1b; }
+    .status-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; margin-left: 6px; }
+    .status-badge.Pending { background: #fef3c7; color: #92400e; }
+    .status-badge.Approved { background: #ecfdf5; color: #047857; }
+    .status-badge.Rejected { background: #fee2e2; color: #991b1b; }
+    .item-sub { color: #6b7280; margin-top: 4px; }
+    .photo-link { font-size: 11.5px; color: #2563eb; }
+    .empty { text-align: center; color: #9ca3af; padding: 20px; font-size: 13px; }
+
+    .added-item-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 12.5px; }
+    .added-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .added-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .added-item-actions button { border: none; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 8px 12px; border-radius: 8px; min-height: 38px; }
+    .added-item-actions .edit-btn { color: #2563eb; background: #eff6ff; }
+    .added-item-actions .remove-btn { color: #b91c1c; background: #fef2f2; }
+    .editing-banner { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin-top: 14px; }
+
+    /* History — button + modal, same pattern as the Requester Form's History option. */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .top-bar a.back-link { font-size: 13px; color: #2563eb; text-decoration: none; }
+    .history-btn { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 44px; }
+    .history-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; align-items: flex-end; justify-content: center; z-index: 100; }
+    .history-overlay.open { display: flex; }
+    .history-panel { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; border-radius: 16px 16px 0 0; padding: 16px 14px 20px; overflow-y: auto; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); }
+    .history-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .history-panel-head h2 { margin: 0; font-size: 16px; }
+    .history-close-btn { background: #f3f4f6; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 40px; }
+
+    /* ---- Tablet / desktop upgrade ---- */
+    @media (min-width: 680px) {
+      body { padding: 24px; }
+      .card { padding: 28px 28px 20px; }
+      h1 { font-size: 20px; }
+      .two-col { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .two-col.three-col { grid-template-columns: 1fr 1fr 1fr; }
+      button.add-item-btn, button.submit-btn { width: 100%; }
+      .history-overlay { align-items: center; }
+      .history-panel { border-radius: 14px; max-height: 80vh; }
+    }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+  <div class="card">
+    <div class="top-bar">
+      <a class="back-link" href="<?= webAppUrl ?>?page=landing">&larr; Back to role selection</a>
+      <button type="button" class="history-btn" onclick="openHistory()">🕒 History</button>
+    </div>
+    <h1>Return &amp; Damage</h1>
+    <p class="subtitle">File a Normal Return or report Damaged Material for one or more items. Submissions go to the Purchase Team for review — approved Normal Returns are added back into Inventory; Damaged/rejected items are not.</p>
+
+    <div class="two-col">
+      <div>
+        <label for="requesterName">Requester Name</label>
+        <input type="text" id="requesterName" placeholder="e.g. Ramesh Kumar" list="requesterNameList" autocomplete="off" oninput="onRequesterNameInput()">
+        <datalist id="requesterNameList"></datalist>
+      </div>
+      <div>
+        <label for="clientName">Client Name</label>
+        <input type="text" id="clientName" placeholder="Which client / customer?" list="clientNameList" autocomplete="off" oninput="onClientNameInput()">
+        <datalist id="clientNameList"></datalist>
+      </div>
+    </div>
+
+    <label for="orderNumber">Order Number (optional)</label>
+    <input type="text" id="orderNumber" placeholder="e.g. client's PO / SO number" list="orderNumberList" autocomplete="off">
+    <datalist id="orderNumberList"></datalist>
+
+    <hr class="divider">
+
+    <div id="editingBanner" class="editing-banner" style="display:none;">Editing item #<span id="editingIndexLabel"></span> — update the fields below, then click "Save Item".</div>
+
+    <div class="two-col">
+      <div>
+        <label for="returnType">Return/Damage Type</label>
+        <select id="returnType" onchange="toggleCause()">
+          <option value="">-- Select type --</option>
+        </select>
+      </div>
+      <div>
+        <label for="materialType">Material Type</label>
+        <select id="materialType" onchange="onMaterialTypeChange()">
+          <option value="">-- Select type --</option>
+          <option value="Hardware">Hardware</option>
+          <option value="Board &amp; Surface Material">Board &amp; Surface Material</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="materialSearch">Material Search</label>
+    <input type="text" id="materialSearch" placeholder="Search by Material Name, SKU/Code, or Category…" oninput="onMaterialSearch()" autocomplete="off">
+
+    <label for="materialSelect">Material</label>
+    <select id="materialSelect" onchange="onMaterialChange()"><option value="">-- Select material type first --</option></select>
+    <div class="stock-note" id="stockNote"></div>
+
+    <div class="two-col">
+      <div>
+        <label for="qty">Quantity</label>
+        <input type="number" id="qty" min="1" placeholder="Quantity">
+      </div>
+      <div>
+        <label for="unit">Unit</label>
+        <select id="unit"><option value="">-- Select unit --</option></select>
+      </div>
+    </div>
+
+    <label id="causeLabel" for="cause">Cause of Return/Damage</label>
+    <textarea id="cause" placeholder="e.g. cracked in transit, wrong size ordered, etc."></textarea>
+
+    <label for="remarks">Remarks (optional)</label>
+    <textarea id="remarks" placeholder="Any additional notes"></textarea>
+
+    <h2>Dimensions (optional)</h2>
+    <div class="two-col three-col">
+      <div>
+        <label for="length">Length</label>
+        <input type="text" id="length" placeholder="e.g. 8 ft">
+      </div>
+      <div>
+        <label for="breadth">Breadth</label>
+        <input type="text" id="breadth" placeholder="e.g. 4 ft">
+      </div>
+      <div>
+        <label for="height">Height</label>
+        <input type="text" id="height" placeholder="e.g. 12 mm">
+      </div>
+    </div>
+
+    <label for="color">Color (optional)</label>
+    <input type="text" id="color" placeholder="Color name or color code (e.g. Walnut / N0000)">
+
+    <label for="photo">Photo Upload</label>
+    <input type="file" id="photo" accept="image/*" capture="environment">
+
+    <button class="add-item-btn" id="addItemBtn" onclick="addOrSaveItem()">+ Add Another Item</button>
+
+    <div id="addedItemsSection" style="display:none;">
+      <h2>Items in This Request</h2>
+      <div id="addedItemsList"></div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitForm()">Submit Request</button>
+    <div id="msg"></div>
+  </div>
+
+  <div class="history-overlay" id="historyOverlay" onclick="if(event.target===this) closeHistory();">
+    <div class="history-panel">
+      <div class="history-panel-head">
+        <h2>Recent Return &amp; Damage Transactions</h2>
+        <button class="history-close-btn" onclick="closeHistory()">Close</button>
+      </div>
+      <div id="historyList"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <script>
+    let inventory = [];
+    let items = [];        // items added to this request so far
+    let editingIndex = -1; // index into items[] currently being edited, or -1 when adding fresh
+    // FIX — one ID per submission attempt. Kept after a failed/unclear submit so pressing Submit
+    // again can never save the same request twice; cleared after success or when items change.
+    let submissionId = null;
+    let submitting = false;
+    const PHOTO_MAX_SIDE = 1600;   // px — photos are shrunk in the browser before upload
+    const PHOTO_JPEG_QUALITY = 0.82;
+
+    function loadInventory() {
+      google.script.run.withSuccessHandler(function(data) { inventory = data; }).getInventory();
+    }
+
+    // CHANGED (Auto Suggestions removal) — this used to also merge in historical requester
+    // names learned from past requests (getKnownRequesters(), now removed server-side). It now
+    // only lists the manually-configured Employee Master names. Every keystroke is still forced
+    // to UPPERCASE. This form has no Order Type field, so there's nothing to auto-fill from
+    // Employee Master beyond the name.
+    let employeeMaster = [];
+    function loadKnownRequesters() {
+      google.script.run.withSuccessHandler(function(employees) {
+        employeeMaster = employees;
+        const list = document.getElementById('requesterNameList');
+        const empNames = employees.map(e => e.name);
+        list.innerHTML = empNames.map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join('');
+      }).withFailureHandler(function() {}).getEmployeeMaster();
+    }
+
+    function onRequesterNameInput() {
+      const input = document.getElementById('requesterName');
+      const cursor = input.selectionStart;
+      input.value = input.value.toUpperCase();
+      input.setSelectionRange(cursor, cursor); // keep caret position after forcing uppercase
+    }
+
+    // CHANGED (Auto Suggestions removal) — this used to also merge in historical client names
+    // (getKnownClients(), now removed server-side). It now only lists the manually-configured
+    // Client Master entries, and still auto-fills Order Number when the typed name matches one.
+    let clientMaster = [];
+    function loadKnownClients() {
+      google.script.run.withSuccessHandler(function(masterEntries) {
+        clientMaster = masterEntries;
+        const list = document.getElementById('clientNameList');
+        const masterNames = masterEntries.map(e => e.clientName);
+        list.innerHTML = masterNames.map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join('');
+      }).withFailureHandler(function() {}).getClientMaster();
+    }
+
+    function onClientNameInput() {
+      const typed = document.getElementById('clientName').value.trim();
+      const match = clientMaster.find(e => e.clientName.toLowerCase() === typed.toLowerCase());
+      if (match) document.getElementById('orderNumber').value = match.orderNumber;
+    }
+
+    // REMOVED (Auto Suggestions removal) — Order Number used to auto-suggest from historical
+    // order numbers (getKnownOrderNumbers(), now removed server-side). The field itself is
+    // unchanged and still available for manual entry — just no suggestion dropdown anymore.
+    function loadKnownOrderNumbers() {}
+
+    function loadReturnDamageTypes() {
+      google.script.run.withSuccessHandler(function(types) {
+        const select = document.getElementById('returnType');
+        select.innerHTML = '<option value="">-- Select type --</option>' +
+          types.map(t => '<option value="' + t + '">' + t + '</option>').join('');
+      }).getReturnDamageTypes();
+    }
+
+    function loadUnits() {
+      google.script.run.withSuccessHandler(function(units) {
+        const select = document.getElementById('unit');
+        select.innerHTML = '<option value="">-- Select unit --</option>' +
+          units.map(u => '<option value="' + u + '">' + u + '</option>').join('');
+      }).getUnits();
+    }
+
+    // History — same button+modal pattern as the Requester Form's History option. Data source
+    // (getReturnDamageTransactions()) and rendering (loadHistory/renderHistory) are unchanged;
+    // this just moved them from an always-visible section into an on-demand modal.
+    function openHistory() {
+      document.getElementById('historyOverlay').classList.add('open');
+      loadHistory();
+    }
+    function closeHistory() {
+      document.getElementById('historyOverlay').classList.remove('open');
+    }
+
+    function loadHistory() {
+      document.getElementById('historyList').innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderHistory(data); })
+        .withFailureHandler(function() { document.getElementById('historyList').innerHTML = '<div class="empty">Error loading history.</div>'; })
+        .getReturnDamageTransactions();
+    }
+
+    function renderHistory(itemsData) {
+      const list = document.getElementById('historyList');
+      if (!itemsData.length) { list.innerHTML = '<div class="empty">No return/damage transactions yet.</div>'; return; }
+      list.innerHTML = itemsData.slice(0, 25).map(function(item) {
+        const typeCls = item.type === 'Damaged Material' ? 'Damaged' : 'Normal';
+        const statusCls = item.status || 'Pending';
+        return '' +
+          '<div class="item-card">' +
+            '<div class="item-top">' +
+              '<span class="item-title">' + item.requestId + ' — ' + item.itemName + '</span>' +
+              '<span class="type-badge ' + typeCls + '">' + item.type + '</span>' +
+              '<span class="status-badge ' + statusCls + '">' + statusCls + '</span>' +
+            '</div>' +
+            '<div class="item-sub">Client: <b>' + item.clientName + '</b>' + (item.orderNumber ? ' · Order #' + item.orderNumber : '') + ' · ' + item.date + '</div>' +
+            '<div class="item-sub">Qty: ' + item.qty + ' ' + item.unit + (item.cause ? ' · Cause: ' + item.cause : '') + '</div>' +
+            ((item.length || item.breadth || item.height) ? '<div class="item-sub">Dimensions: ' + [item.length, item.breadth, item.height].filter(Boolean).join(' × ') + '</div>' : '') +
+            (item.color ? '<div class="item-sub">Color: ' + item.color + '</div>' : '') +
+            (item.decisionRemarks ? '<div class="item-sub">Purchase Team remarks: ' + item.decisionRemarks + '</div>' : '') +
+            (item.photoUrl ? '<div class="item-sub"><a class="photo-link" href="' + item.photoUrl + '" target="_blank">📄 View photo (PDF)</a></div>' : '') +
+          '</div>';
+      }).join('');
+    }
+
+    function onMaterialTypeChange() {
+      document.getElementById('materialSearch').value = '';
+      document.getElementById('stockNote').textContent = '';
+      populateMaterialSelect();
+    }
+
+    // Material Search — filters the Material dropdown (within the selected Material Type)
+    // by Material Name, SKU/Code (Item ID), or Category. Purely client-side.
+    function onMaterialSearch() {
+      populateMaterialSelect();
+    }
+
+    function populateMaterialSelect() {
+      const materialType = document.getElementById('materialType').value;
+      const select = document.getElementById('materialSelect');
+      if (!materialType) { select.innerHTML = '<option value="">-- Select material type first --</option>'; return; }
+      const q = document.getElementById('materialSearch').value.trim().toLowerCase();
+      const matches = inventory.filter(i => i.materialType === materialType && (
+        !q ||
+        String(i.itemName).toLowerCase().indexOf(q) !== -1 ||
+        String(i.itemId).toLowerCase().indexOf(q) !== -1 ||
+        String(i.category).toLowerCase().indexOf(q) !== -1
+      ));
+      select.innerHTML = matches.length
+        ? '<option value="">-- Select a material --</option>' + matches.map(i => '<option value="' + i.itemId + '">' + i.itemName + ' [' + i.category + '] (' + i.color + ')</option>').join('')
+        : '<option value="">No items match your search</option>';
+    }
+
+    function onMaterialChange() {
+      const itemId = document.getElementById('materialSelect').value;
+      const item = inventory.find(i => String(i.itemId) === String(itemId));
+      const note = document.getElementById('stockNote');
+      if (!item) { note.textContent = ''; return; }
+      note.innerHTML = 'Current available stock: <b>' + item.availableQty + '</b>' + (item.colorFolder ? ' · Color Folder: <b>' + item.colorFolder + '</b>' : '');
+    }
+
+    function toggleCause() {
+      const type = document.getElementById('returnType').value;
+      const label = document.getElementById('causeLabel');
+      label.textContent = type === 'Damaged Material' ? 'Cause of Return/Damage (required)' : 'Cause of Return/Damage (optional)';
+    }
+
+    // Reads the current item-entry fields into a plain object (photo included as a File, not
+    // yet uploaded — that only happens at final Submit time).
+    function readItemFields() {
+      return {
+        type: document.getElementById('returnType').value,
+        materialType: document.getElementById('materialType').value,
+        itemId: document.getElementById('materialSelect').value,
+        qty: document.getElementById('qty').value,
+        unit: document.getElementById('unit').value,
+        cause: document.getElementById('cause').value.trim(),
+        remarks: document.getElementById('remarks').value.trim(),
+        length: document.getElementById('length').value.trim(),
+        breadth: document.getElementById('breadth').value.trim(),
+        height: document.getElementById('height').value.trim(),
+        color: document.getElementById('color').value.trim(),
+        photoFile: document.getElementById('photo').files[0] || null,
+        photoName: document.getElementById('photo').files[0] ? document.getElementById('photo').files[0].name : ''
+      };
+    }
+
+    function validateItemFields(f) {
+      if (!f.type) return 'Please select a Return/Damage type.';
+      if (!f.materialType) return 'Please select a Material Type.';
+      if (!f.itemId) return 'Please select a material.';
+      if (!f.qty || Number(f.qty) <= 0) return 'Enter a valid quantity.';
+      if (!f.unit) return 'Please select a unit.';
+      if (f.type === 'Damaged Material' && !f.cause) return 'Please enter the cause of damage.';
+      return '';
+    }
+
+    function itemDisplayName(f) {
+      const inv = inventory.find(i => String(i.itemId) === String(f.itemId));
+      return inv ? inv.itemName : f.itemId;
+    }
+
+    // "+ Add Another Item" (or "Save Item" while editing) — validates the fields currently in
+    // the form, pushes/updates them in the items[] list, then clears the fields so the next
+    // item can be entered. This is how multiple items get clubbed into ONE request.
+    function addOrSaveItem() {
+      const fields = readItemFields();
+      const err = validateItemFields(fields);
+      if (err) { showError(err); return; }
+      hideMsg();
+
+      submissionId = null; // the item list changed — this is a new submission
+      if (editingIndex >= 0) {
+        // FIX — a photo already attached stays attached unless a new file was chosen.
+        if (!fields.photoFile && items[editingIndex].photoFile) {
+          fields.photoFile = items[editingIndex].photoFile;
+          fields.photoName = items[editingIndex].photoName;
+        }
+        items[editingIndex] = fields;
+        editingIndex = -1;
+        document.getElementById('editingBanner').style.display = 'none';
+        document.getElementById('addItemBtn').textContent = '+ Add Another Item';
+      } else {
+        items.push(fields);
+      }
+
+      clearItemFields();
+      renderAddedItems();
+    }
+
+    function clearItemFields() {
+      document.getElementById('returnType').value = '';
+      document.getElementById('materialType').value = '';
+      document.getElementById('materialSearch').value = '';
+      document.getElementById('materialSelect').innerHTML = '<option value="">-- Select material type first --</option>';
+      document.getElementById('stockNote').textContent = '';
+      document.getElementById('qty').value = '';
+      document.getElementById('unit').value = '';
+      document.getElementById('cause').value = '';
+      document.getElementById('remarks').value = '';
+      document.getElementById('length').value = '';
+      document.getElementById('breadth').value = '';
+      document.getElementById('height').value = '';
+      document.getElementById('color').value = '';
+      document.getElementById('photo').value = '';
+      toggleCause();
+    }
+
+    function renderAddedItems() {
+      const section = document.getElementById('addedItemsSection');
+      const list = document.getElementById('addedItemsList');
+      if (!items.length) { section.style.display = 'none'; list.innerHTML = ''; return; }
+      section.style.display = 'block';
+      list.innerHTML = items.map(function(f, idx) {
+        const typeCls = f.type === 'Damaged Material' ? 'Damaged' : 'Normal';
+        return '' +
+          '<div class="added-item-card">' +
+            '<div class="added-item-top">' +
+              '<div>' +
+                '<span class="item-title">' + (idx + 1) + '. ' + itemDisplayName(f) + '</span> ' +
+                '<span class="type-badge ' + typeCls + '">' + f.type + '</span>' +
+                '<div class="item-sub">Qty: ' + f.qty + ' ' + f.unit + (f.cause ? ' · Cause: ' + f.cause : '') + (f.photoName ? ' · Photo: ' + f.photoName : '') + '</div>' +
+              '</div>' +
+              '<div class="added-item-actions">' +
+                '<button class="edit-btn" onclick="editItem(' + idx + ')">Edit</button>' +
+                '<button class="remove-btn" onclick="removeItem(' + idx + ')">Remove</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+    }
+
+    function editItem(idx) {
+      const f = items[idx];
+      document.getElementById('returnType').value = f.type;
+      document.getElementById('materialType').value = f.materialType;
+      populateMaterialSelect();
+      document.getElementById('materialSelect').value = f.itemId;
+      onMaterialChange();
+      document.getElementById('qty').value = f.qty;
+      document.getElementById('unit').value = f.unit;
+      document.getElementById('cause').value = f.cause;
+      document.getElementById('remarks').value = f.remarks;
+      document.getElementById('length').value = f.length;
+      document.getElementById('breadth').value = f.breadth;
+      document.getElementById('height').value = f.height;
+      document.getElementById('color').value = f.color;
+      toggleCause();
+
+      // Note: the browser can't pre-fill a <input type=file> for security reasons, so a photo
+      // already attached to this item stays attached unless a new file is chosen below.
+      editingIndex = idx;
+      document.getElementById('editingIndexLabel').textContent = (idx + 1);
+      document.getElementById('editingBanner').style.display = 'block';
+      document.getElementById('addItemBtn').textContent = 'Save Item';
+      window.scrollTo({ top: document.getElementById('editingBanner').offsetTop - 20, behavior: 'smooth' });
+    }
+
+    function removeItem(idx) {
+      submissionId = null; // the item list changed — this is a new submission
+      items.splice(idx, 1);
+      if (editingIndex === idx) {
+        editingIndex = -1;
+        document.getElementById('editingBanner').style.display = 'none';
+        document.getElementById('addItemBtn').textContent = '+ Add Another Item';
+        clearItemFields();
+      }
+      renderAddedItems();
+    }
+
+    // FIX — true when the item fields hold a material that was never added with "+ Add Another Item".
+    function hasUnaddedItem() {
+      return editingIndex < 0 && !!(document.getElementById('materialSelect').value || document.getElementById('qty').value);
+    }
+
+    function newSubmissionId() {
+      const rnd = (window.crypto && crypto.getRandomValues) ? Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('')
+        : Math.random().toString(16).slice(2) + Date.now().toString(16);
+      return 'rd' + Date.now().toString(36) + rnd;
+    }
+
+    // google.script.run as a Promise.
+    function callServer(fn) {
+      const args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function(resolve, reject) {
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(function(err) {
+          reject(new Error((err && err.message) || String(err) || 'Connection problem — please try again.'));
+        });
+        runner[fn].apply(runner, args);
+      });
+    }
+
+    // FIX — shrinks a camera photo (often 3-8 MB) to at most PHOTO_MAX_SIDE px as JPEG (~0.2-0.5 MB)
+    // before upload. Read errors are reported instead of leaving the form stuck on "Submitting…".
+    function preparePhoto(file) {
+      return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function() { reject(new Error('Could not read the photo "' + file.name + '". Please choose it again.')); };
+        reader.onload = function() {
+          const dataUrl = String(reader.result || '');
+          const img = new Image();
+          img.onload = function() {
+            try {
+              const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+              const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const out = canvas.toDataURL('image/jpeg', PHOTO_JPEG_QUALITY);
+              resolve({ base64: out.split(',')[1], mime: 'image/jpeg', name: String(file.name || 'photo').replace(/\.[^.]*$/, '') + '.jpg' });
+            } catch (e) {
+              reject(new Error('Could not process the photo "' + file.name + '".'));
+            }
+          };
+          img.onerror = function() {
+            // The browser can't display this format: send it as it is if it's small enough.
+            if (file.size <= 5 * 1024 * 1024 && dataUrl.indexOf(',') !== -1) {
+              resolve({ base64: dataUrl.split(',')[1], mime: file.type || 'image/jpeg', name: file.name });
+            } else {
+              reject(new Error('Photo "' + file.name + '" could not be processed — please use a JPG or PNG photo.'));
+            }
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function submitForm() {
+      if (submitting) return; // FIX — a second click while sending does nothing
+      const requesterName = document.getElementById('requesterName').value.trim();
+      const clientName = document.getElementById('clientName').value.trim();
+      const orderNumber = document.getElementById('orderNumber').value.trim();
+
+      hideMsg();
+      if (!requesterName) { showError('Please enter the requester name.'); return; }
+      if (!clientName) { showError('Please enter the client name.'); return; }
+      if (editingIndex >= 0) { showError('You are editing item #' + (editingIndex + 1) + ' — click "Save Item" first.'); return; }
+      if (!items.length) { showError('Add at least one item using "+ Add Another Item" before submitting.'); return; }
+      if (hasUnaddedItem()) {
+        showError('The material in the item fields has not been added yet — click "+ Add Another Item" to include it, or clear those fields, then Submit.');
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      submitting = true;
+      btn.disabled = true; btn.textContent = 'Submitting…';
+      if (!submissionId) submissionId = newSubmissionId();
+      const thisSubmission = submissionId;
+      const batch = items.slice(); // exactly the items shown on screen right now
+      const withPhoto = batch.map(function(f, idx) { return f.photoFile ? idx : -1; }).filter(function(idx) { return idx >= 0; });
+
+      // 1) Upload photos one at a time (small calls, compressed), 2) submit all items in one call.
+      let chain = Promise.resolve();
+      withPhoto.forEach(function(idx, n) {
+        chain = chain.then(function() {
+          const f = batch[idx];
+          if (f.uploadedFor === thisSubmission && f.photoUrl) return; // already uploaded on an earlier try
+          btn.textContent = 'Uploading photo ' + (n + 1) + ' of ' + withPhoto.length + '…';
+          return preparePhoto(f.photoFile).then(function(photo) {
+            const label = 'Client: ' + clientName + ' | Order #: ' + (orderNumber || '-') + ' | Item ' + (idx + 1) + ': ' + itemDisplayName(f) + ' | Type: ' + f.type;
+            return callServer('uploadReturnDamagePhoto', thisSubmission, idx, photo.base64, photo.mime, photo.name, label);
+          }).then(function(res) {
+            if (!res || !res.success) throw new Error((res && res.message) || ('Item ' + (idx + 1) + ': photo upload failed.'));
+            f.uploadedFor = thisSubmission;
+            f.photoUrl = res.url;
+          });
+        });
+      });
+
+      chain.then(function() {
+        btn.textContent = 'Saving ' + batch.length + ' item(s)…';
+        const payloadItems = batch.map(function(f) {
+          return {
+            type: f.type, materialType: f.materialType, itemId: f.itemId, qty: f.qty, unit: f.unit,
+            cause: f.cause, remarks: f.remarks, length: f.length, breadth: f.breadth, height: f.height, color: f.color,
+            photoRef: !!f.photoFile, photoUrl: f.photoFile ? (f.photoUrl || '') : ''
+          };
+        });
+        return callServer('submitReturnDamage', {
+          requesterName: requesterName, clientName: clientName, orderNumber: orderNumber,
+          submissionId: thisSubmission, items: payloadItems
+        });
+      }).then(function(result) {
+        submitting = false;
+        btn.disabled = false; btn.textContent = 'Submit Request';
+        if (result && result.success) {
+          submissionId = null;
+          resetForm();
+          showSuccess(result.message);
+          loadInventory();
+          loadHistory();
+        } else {
+          showError((result && result.message) || 'The request was not saved. Please try again.');
+        }
+      }).catch(function(err) {
+        // Nothing is saved unless the final step succeeded; pressing Submit again reuses the
+        // same submission ID, so it can't create a duplicate even if the first one got through.
+        submitting = false;
+        btn.disabled = false; btn.textContent = 'Submit Request';
+        showError((err && err.message ? err.message : 'Something went wrong.') + ' Your items are still here — press Submit again.');
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('orderNumber').value = '';
+      items = [];
+      editingIndex = -1;
+      document.getElementById('editingBanner').style.display = 'none';
+      document.getElementById('addItemBtn').textContent = '+ Add Another Item';
+      clearItemFields();
+      renderAddedItems();
+    }
+
+    // FIX — hideMsg() sets an inline display:none, which overrode the .success/.error CSS, so after
+    // the first Submit no message (success or error) was ever visible. Clear it when showing one.
+    function showSuccess(text) { const m = document.getElementById('msg'); m.className = 'success'; m.style.display = ''; m.textContent = text; }
+    function showError(text) { const m = document.getElementById('msg'); m.className = 'error'; m.style.display = ''; m.textContent = typeof text === 'string' ? text : 'Something went wrong.'; }
+    function hideMsg() { const m = document.getElementById('msg'); m.className = ''; m.style.display = 'none'; }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadInventory();
+      loadReturnDamageTypes();
+      loadUnits();
+      loadHistory();
+      loadKnownRequesters();
+      loadKnownClients();
+      loadKnownOrderNumbers();
+    });
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

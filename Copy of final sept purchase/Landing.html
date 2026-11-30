@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 40px 20px; color: #1f2937; }
+    .wrap { max-width: 760px; margin: 40px auto 0; text-align: center; }
+    h1 { font-size: 24px; margin-bottom: 6px; color: #111827; }
+    p.subtitle { color: #6b7280; font-size: 14px; margin-bottom: 8px; }
+    .who { font-size: 12px; color: #9ca3af; margin-bottom: 30px; }
+    .options { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+    .option-card {
+      flex: 1; min-width: 190px; max-width: 230px; background: #fff; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 26px 18px; text-decoration: none;
+      color: inherit; transition: transform 0.15s ease, box-shadow 0.15s ease; border: 1px solid transparent;
+    }
+    .option-card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,0.12); border-color: #dbeafe; }
+    .icon { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; font-size: 22px; }
+    .icon.a { background: #eff6ff; }
+    .icon.b { background: #fef3c7; }
+    .icon.c { background: #ecfdf5; }
+    .icon.d { background: #f3e8ff; }
+    .icon.e { background: #fee2e2; }
+    .option-card h2 { font-size: 14.5px; margin: 0 0 6px; color: #111827; }
+    .option-card p { font-size: 12px; color: #6b7280; margin: 0; line-height: 1.5; }
+    .footer-note { margin-top: 30px; font-size: 12px; color: #9ca3af; }
+    .none-note { font-size: 13px; color: #9ca3af; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Purchase Request System</h1>
+    <p class="subtitle">Choose how you'd like to continue</p>
+    
+
+    <div class="options">
+
+  <a class="option-card" href="<?= requesterUrl ?>">
+    <div class="icon a">🧰</div>
+    <h2>Requester</h2>
+    <p>Submit a request for material you need from inventory.</p>
+  </a>
+
+  <a class="option-card" href="<?= returnDamageUrl ?>">
+    <div class="icon e">↩️</div>
+    <h2>Return &amp; Damage</h2>
+    <p>File a normal return or report damaged material, with photo proof.</p>
+  </a>
+
+  <? if (role === 'Purchase Team' || role === 'CEO') { ?>
+
+    <a class="option-card" href="<?= purchaseUrl ?>">
+      <div class="icon b">📋</div>
+      <h2>Purchase Team</h2>
+      <p>Check availability against stock rules and forward or reject.</p>
+    </a>
+
+    <a class="option-card" href="<?= inventoryUrl ?>">
+      <div class="icon c">✅</div>
+      <h2>Inventory Management</h2>
+      <p>Final verification — approve, reject, or leave pending.</p>
+    </a>
+
+    <a class="option-card" href="<?= storeManagementUrl ?>">
+      <div class="icon c">🏬</div>
+      <h2>Store Management</h2>
+      <p>Add stock to existing materials or register brand-new materials into inventory.</p>
+    </a>
+
+    <a class="option-card" href="<?= vendorManagementUrl ?>">
+      <div class="icon d">🤝</div>
+      <h2>Vendor Management</h2>
+      <p>Add vendors, send material purchase requests by email, and track what's been sent.</p>
+    </a>
+
+    <a class="option-card" href="<?= materialReceivingUrl ?>">
+      <div class="icon c">📥</div>
+      <h2>GRN Check</h2>
+      <p>Track every sent vendor request and log GRN/QC — only accepted quantity reaches Inventory.</p>
+    </a>
+
+  <? } ?>
+
+</div>
+
+</div>
+</body>
+</html>

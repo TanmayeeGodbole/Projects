@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>Purchase Order</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: Arial, Helvetica, sans-serif; color: #111827; }
+    .sheet { width: 210mm; min-height: 200mm; background: #fff; margin: 8mm auto; box-shadow: 0 2px 10px rgba(0,0,0,0.15); padding: 14mm; position: relative; }
+    .po-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }
+    .po-header-brand { display: flex; align-items: flex-start; gap: 12px; }
+    .po-logo { height: 46px; width: auto; flex: none; object-fit: contain; }
+    .po-header h1 { font-size: 20px; margin: 0; letter-spacing: 0.5px; }
+    .po-header .sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .po-meta { text-align: right; font-size: 12px; }
+    .po-meta .po-no { font-size: 15px; font-weight: 800; }
+    .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .party-box { border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; }
+    .party-box .label { font-size: 10px; text-transform: uppercase; color: #9ca3af; font-weight: 700; margin-bottom: 4px; }
+    .party-box .value { font-size: 13px; font-weight: 700; }
+    .party-box .sub { font-size: 11.5px; color: #374151; margin-top: 2px; }
+
+    table.items { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    table.items th { text-align: left; background: #111827; color: #fff; padding: 7px 8px; font-size: 10.5px; text-transform: uppercase; }
+    table.items td { padding: 7px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    table.items tr:nth-child(even) td { background: #fafbfd; }
+    .num { text-align: right; }
+    .totals { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+    .totals table { font-size: 13px; }
+    .totals td { padding: 4px 10px; }
+    .totals .grand td { font-weight: 800; font-size: 15px; border-top: 2px solid #111827; }
+    .remarks-box { font-size: 12px; margin-bottom: 20px; }
+    .remarks-box .label { font-size: 10px; text-transform: uppercase; color: #9ca3af; font-weight: 700; margin-bottom: 3px; }
+    .sign-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 55px; font-size: 11px; }
+    .sign-box { width: 31%; border-top: 1px solid #000; text-align: center; padding-top: 6px; }
+    .sign-box .sign-title { font-weight: 700; margin-bottom: 14px; }
+    .sign-box .sign-fields { font-size: 10px; color: #374151; white-space: nowrap; }
+    .not-found { display: flex; align-items: center; justify-content: center; min-height: 200px; font-size: 13pt; color: #991b1b; text-align: center; padding: 10mm; }
+
+    .toolbar { text-align: center; margin-top: 4mm; }
+    .toolbar button { padding: 8px 18px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; margin: 0 4px; }
+    .toolbar .hint { font-size: 11px; color: #6b7280; margin-top: 8px; max-width: 420px; margin-left: auto; margin-right: auto; }
+    .debug { max-width: 460px; margin: 8px auto; font-size: 11px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 14px; white-space: pre-wrap; }
+
+    @media print {
+      html, body { background: #fff; }
+      .sheet { margin: 0; box-shadow: none; width: auto; min-height: 0; }
+      .toolbar, .debug { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <? if (errorMessage) { ?>
+    <div class="sheet"><div class="not-found">Something went wrong loading this request.</div></div>
+    <div class="debug">Error detail: <?= errorMessage ?></div>
+
+  <? } else if (order) { ?>
+    <div class="sheet" id="poContent">
+      <div class="po-header">
+        <div class="po-header-brand">
+          <img class="po-logo" src="data:image/png;base64,<?= CR_PO_LOGO_B64 ?>" alt="Best Kitchennet">
+          <div>
+            <h1>PURCHASE ORDER</h1>
+            <div class="sub"><?= CR_PO_COMPANY_NAME ?></div>
+            <?
+              for (var ai = 0; ai < CR_PO_COMPANY_ADDRESS_LINES.length; ai++) {
+            ?>
+              <div class="sub"><?= CR_PO_COMPANY_ADDRESS_LINES[ai] ?></div>
+            <? } ?>
+            <div class="sub">GSTIN/UIN: <?= CR_PO_COMPANY_GSTIN ?> &nbsp;|&nbsp; State: <?= CR_PO_COMPANY_STATE ?></div>
+          </div>
+        </div>
+        <div class="po-meta">
+          <div class="po-no">PO No: <?= order.poNumber ? order.poNumber : ('PO-' + order.requestId) ?></div>
+          <div>Request ID: <?= order.requestId ?></div>
+          <div>Date: <?= order.timestamp ?></div>
+        </div>
+      </div>
+
+      <div class="parties">
+        <div class="party-box">
+          <div class="label">Vendor (To)</div>
+          <div class="value"><?= order.vendorName ?></div>
+          <? if (order.vendorContact) { ?><div class="sub">Phone: <?= order.vendorContact ?></div><? } ?>
+          <? if (order.vendorEmail) { ?><div class="sub">Email: <?= order.vendorEmail ?></div><? } ?>
+          <? if (order.vendorAddress) { ?><div class="sub">Address: <?= order.vendorAddress ?></div><? } ?>
+          <? if (order.vendorGst) { ?><div class="sub">GSTIN: <?= order.vendorGst ?></div><? } ?>
+        </div>
+        <div class="party-box">
+          <div class="label">Buyer (From)</div>
+          <div class="value"><?= CR_PO_COMPANY_NAME ?></div>
+          <?
+            for (var bi = 0; bi < CR_PO_COMPANY_ADDRESS_LINES.length; bi++) {
+          ?>
+            <div class="sub"><?= CR_PO_COMPANY_ADDRESS_LINES[bi] ?></div>
+          <? } ?>
+          <div class="sub">GSTIN/UIN: <?= CR_PO_COMPANY_GSTIN ?></div>
+          <div class="sub">State: <?= CR_PO_COMPANY_STATE ?></div>
+          <div class="sub">Prepared By: <?= order.createdBy ? order.createdBy : '-' ?></div>
+          <? if (order.poGeneratedDate) { ?><div class="sub">PO Generated: <?= order.poGeneratedDate ?></div><? } ?>
+        </div>
+      </div>
+
+      <table class="items">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Material / Item</th>
+            <th>Specification</th>
+            <th class="num">Qty</th>
+            <th class="num">Rate</th>
+            <th class="num">Amount</th>
+            <th>Required Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?
+            var items = order.items || [];
+            for (var i = 0; i < items.length; i++) {
+              var it = items[i];
+          ?>
+            <tr>
+              <td><?= i + 1 ?></td>
+              <td><?= it.material ?></td>
+              <td><?= it.specification ? it.specification : '-' ?></td>
+              <td class="num"><?= it.quantity ?><?= it.unit ? ' ' + it.unit : '' ?></td>
+              <td class="num">&#8377;<?= Number(it.rate).toFixed(2) ?></td>
+              <td class="num">&#8377;<?= Number(it.amount).toFixed(2) ?></td>
+              <td><?= it.requiredDate ? it.requiredDate : '-' ?></td>
+            </tr>
+          <? } ?>
+          <? if (!items.length) { ?>
+            <tr><td colspan="7" style="text-align:center;color:#991b1b;">No material line items found for this request.</td></tr>
+          <? } ?>
+        </tbody>
+      </table>
+
+      <div class="totals">
+        <table>
+          <tr class="grand"><td>Grand Total</td><td class="num">&#8377;<?= Number(order.totalAmount).toFixed(2) ?></td></tr>
+        </table>
+      </div>
+
+      <? if (order.remarks) { ?>
+        <div class="remarks-box">
+          <div class="label">Remarks</div>
+          <div><?= order.remarks ?></div>
+        </div>
+      <? } ?>
+
+      <div class="sign-row">
+        <div class="sign-box">
+          <div class="sign-title">Vendor Signature</div>
+          <div class="sign-fields">Name: _______________&nbsp;&nbsp;&nbsp;Date: _______</div>
+        </div>
+        <div class="sign-box">
+          <div class="sign-title">GRN Tester Signature</div>
+          <div class="sign-fields">Name: _______________&nbsp;&nbsp;&nbsp;Date: _______</div>
+        </div>
+        <div class="sign-box">
+          <div class="sign-title">Purchase Team Signature</div>
+          <div class="sign-fields">Name: _______________&nbsp;&nbsp;&nbsp;Date: _______</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="downloadPdfBtn">📄 Download PDF</button>
+      <button id="printBtn">Print preview</button>
+      <div class="hint">
+        <b>Download PDF</b> gets the actual generated Purchase Order PDF — the file to save,
+        download, or send to the vendor. <b>Print preview</b> just opens this page in your
+        browser's own Print dialog, formatted for <b>A4</b>, for a quick on-screen look or a
+        physical printout.
+      </div>
+    </div>
+
+  <? } else { ?>
+    <div class="sheet"><div class="not-found">
+      <?
+        if (!requestId) {
+      ?>No Request ID was provided in the link.<?
+        } else {
+      ?>Request "<?= requestId ?>" not found.<?
+        }
+      ?>
+    </div></div>
+  <? } ?>
+
+  <script>
+    var printBtn = document.getElementById('printBtn');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () { window.print(); });
+    }
+    // ADDITIVE — the ACTUAL PDF file for this PO (see generateCreateRequestPoPdfBlob_() in
+    // CreateRequest.gs), generated and stored in Drive at submit time. If it's somehow still
+    // blank (a request submitted before this feature existed), this generates it on demand.
+    var downloadPdfBtn = document.getElementById('downloadPdfBtn');
+    if (downloadPdfBtn) {
+      var existingPdfUrl = <?= (order && order.poPdfLink) ? "'" + order.poPdfLink + "'" : 'null' ?>;
+      downloadPdfBtn.addEventListener('click', function () {
+        if (existingPdfUrl) { window.open(existingPdfUrl, '_blank'); return; }
+        downloadPdfBtn.disabled = true;
+        var originalText = downloadPdfBtn.textContent;
+        downloadPdfBtn.textContent = 'Generating…';
+        google.script.run
+          .withSuccessHandler(function (res) {
+            downloadPdfBtn.disabled = false;
+            downloadPdfBtn.textContent = originalText;
+            if (res && res.success && res.url) { existingPdfUrl = res.url; window.open(res.url, '_blank'); }
+            else { alert('Could not generate PDF: ' + (res && res.message ? res.message : 'unknown error')); }
+          })
+          .withFailureHandler(function (err) {
+            downloadPdfBtn.disabled = false;
+            downloadPdfBtn.textContent = originalText;
+            alert('Could not generate PDF: ' + (err && err.message ? err.message : err));
+          })
+          .regenerateCreateRequestPoPdf('<?= requestId ?>');
+      });
+    }
+  </script>
+
+</body>
+</html>

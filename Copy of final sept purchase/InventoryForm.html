@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 24px; color: #1f2937; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 22px; margin-bottom: 2px; color: #111827; }
+    p.subtitle { color: #6b7280; font-size: 13px; margin-top: 0; margin-bottom: 20px; }
+    .refresh-btn { float: right; background: none; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: #374151; }
+
+    .item-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 16px 18px; margin-bottom: 12px; }
+    .item-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .item-title { font-weight: 700; font-size: 14px; color: #111827; }
+    .item-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .cat-badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; background: #f3f4f6; color: #374151; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 16px; font-size: 13px; margin-top: 10px; }
+    .grid div span.label { display: block; color: #9ca3af; font-size: 11px; text-transform: uppercase; }
+    .grid div span.value { color: #111827; font-weight: 600; }
+
+    .sales-note { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; background: #eff6ff; color: #1e3a8a; }
+
+    .action-row { margin-top: 12px; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+    .action-row label { font-size: 11px; color: #6b7280; display: block; margin-bottom: 4px; }
+    .action-row input[type=number] { padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; width: 100px; }
+    .action-row input[type=text] { padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; width: 240px; }
+    .btn { padding: 8px 14px; border-radius: 6px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+    .btn.approve { background: #16a34a; color: #fff; }
+    .btn.reject { background: #dc2626; color: #fff; }
+    .btn.pending { background: #d97706; color: #fff; }
+    /* ADDITIVE — Order History "Print BOM" link (same look as the Purchase Team page's). */
+    .btn.dark { background: #111827; color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .empty { text-align: center; color: #9ca3af; padding: 40px; font-size: 14px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; display: none; }
+
+    .search-box { margin-bottom: 16px; }
+    .search-box label { font-size: 11px; color: #6b7280; display: block; margin-bottom: 4px; }
+    .search-box input[type=text] { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; }
+
+    .section-title { font-size: 15px; margin: 26px 0 10px; color: #111827; }
+    .photo-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .photo-row label { font-size: 11px; color: #6b7280; }
+    .photo-link { font-size: 12px; color: #2563eb; }
+    .requester-photo-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid #d1d5db; cursor: pointer; }
+    .btn.photo { background: #7c3aed; color: #fff; }
+    /* ADDITIVE — Upload Photo button turns green only once a photo is actually on file for this
+       order (photoUrl present), whether that's from a fresh upload or from data loaded on
+       refresh — both drive the exact same class, so the two cases can never disagree. */
+    .btn.photo.uploaded { background: #16a34a; }
+    .order-photo-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #d1d5db; cursor: pointer; flex-shrink: 0; }
+
+    .order-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 14px 4px; margin-bottom: 16px; }
+    .order-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; flex-wrap: wrap; gap: 8px; }
+    .order-head:hover { opacity: 0.85; }
+    .order-title { font-weight: 700; font-size: 15px; color: #111827; }
+    .order-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .order-count { font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e3a8a; border-radius: 999px; padding: 2px 10px; }
+    .order-toggle { font-size: 12px; color: #2563eb; border: none; background: none; cursor: pointer; padding: 4px 8px; }
+    .order-body { margin-top: 10px; }
+    .order-body.collapsed { display: none; }
+    .order-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    .order-table th { text-align: left; font-size: 11px; text-transform: uppercase; color: #9ca3af; padding: 6px 8px; border-bottom: 2px solid #e5e7eb; }
+    .order-table td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; color: #111827; }
+    .order-table tfoot td { border-top: 2px solid #e5e7eb; border-bottom: none; padding-top: 8px; }
+
+    .tool-banner { margin-bottom: 18px; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; }
+    .tool-banner.has-activity { display: block; background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; }
+    .btn.return { background: #0891b2; color: #fff; }
+
+    /* ADDITIVE — Order History & Reapproval (Inventory Management) */
+    .status-badge { font-size: 10.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; text-transform: uppercase; }
+    .status-badge.Pending { background: #fef3c7; color: #92400e; }
+    .status-badge.Approved { background: #dcfce7; color: #166534; }
+    .status-badge.Rejected { background: #fee2e2; color: #991b1b; }
+    .status-badge.Mixed { background: #e0e7ff; color: #3730a3; }
+
+    .filter-bar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-tabs { display: flex; gap: 6px; }
+    .filter-tab { padding: 7px 14px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .filter-tab.active { background: #111827; color: #fff; border-color: #111827; }
+    .filter-bar .field { display: flex; flex-direction: column; gap: 4px; }
+    .filter-bar label { font-size: 11px; color: #6b7280; }
+    .filter-bar input[type=text], .filter-bar input[type=date] { padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+    .filter-bar input#historySearch { min-width: 220px; }
+    .btn.clear-filters { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+
+    .btn.reapprove { background: #2563eb; color: #fff; }
+    .btn.history { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+    .rejection-note { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; background: #fef2f2; color: #991b1b; }
+
+    .history-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: none; }
+    .history-panel.open { display: block; }
+    .history-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; font-size: 12.5px; }
+    .history-item:last-child { border-bottom: none; }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: #9ca3af; }
+    .history-dot.Approved, .history-dot.Reapproved { background: #16a34a; }
+    .history-dot.Rejected { background: #dc2626; }
+    .history-dot.Pending { background: #d97706; }
+    .history-when { color: #9ca3af; font-size: 11px; }
+
+    /* ADDITIVE — Order History slide-out panel (top-right trigger button, backdrop overlay,
+       right-side sliding panel). The panel's own contents (filter bar, order cards, history
+       timeline) reuse every existing class above unchanged — only the container that holds them
+       is new. */
+    .order-history-fab {
+      position: fixed; top: 18px; right: 22px; z-index: 350;
+      display: flex; align-items: center; gap: 7px;
+      background: #0b2545; color: #fff; border: none; border-radius: 999px;
+      padding: 10px 18px; font-size: 13px; font-weight: 700; letter-spacing: .01em;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(11,37,69,0.28);
+    }
+    .order-history-fab:hover { background: #13345f; }
+    .oh-fab-icon { font-size: 14px; line-height: 1; }
+
+    .order-history-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(7,26,51,0.45); z-index: 499;
+    }
+    .order-history-overlay.show { display: block; }
+
+    .order-history-panel {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 500;
+      width: min(640px, 100vw); background: #fff;
+      box-shadow: -10px 0 34px rgba(7,26,51,0.22);
+      transform: translateX(100%); transition: transform .26s ease;
+      overflow-y: auto; padding: 22px 22px 40px;
+    }
+    .order-history-panel.open { transform: translateX(0); }
+
+    .order-history-panel-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+      padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid #e5e9f0;
+    }
+    .oh-panel-title { font-size: 19px; margin: 0 0 4px; color: #111827; }
+    .oh-panel-sub { font-size: 12.5px; color: #6b7280; margin: 0; line-height: 1.5; }
+    .order-history-close-btn {
+      width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; border: 1px solid #d1d5db;
+      background: #fff; color: #374151; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .order-history-close-btn:hover { background: #f3f4f6; }
+
+    @media (max-width: 900px) {
+      .order-history-fab { top: 66px; right: 14px; padding: 8px 14px; font-size: 12px; }
+      .order-history-panel { width: 100vw; padding: 18px 16px 32px; }
+    }
+    @media (max-width: 640px) {
+      .order-history-panel .filter-bar { flex-direction: column; align-items: stretch; }
+      .order-history-panel .filter-bar input#historySearch { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+
+  <!-- ADDITIVE — Order History, moved from an inline page section into a slide-out right panel.
+       Trigger button pinned to the extreme top-right corner of the viewport; the panel and its
+       backdrop overlay are fixed-position siblings of .wrap so they sit above all page content
+       without disturbing it. Every id, function, and google.script.run call inside the panel
+       below is completely unchanged from the inline version — only where it lives in the DOM,
+       and how it's shown/hidden, changed. -->
+  <button type="button" class="order-history-fab" id="orderHistoryFab" onclick="openOrderHistory()">
+    <span class="oh-fab-icon">🕘</span> Order History
+  </button>
+  <div class="order-history-overlay" id="orderHistoryOverlay" onclick="closeOrderHistory()"></div>
+  <aside class="order-history-panel" id="orderHistoryPanel" aria-hidden="true">
+    <div class="order-history-panel-head">
+      <div>
+        <h2 class="oh-panel-title">Order History</h2>
+        <p class="oh-panel-sub">Every order that has ever reached Inventory Management — Pending, Approved, and Rejected — with its full status-change history. A Rejected order can be reapproved here at any time.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <button class="refresh-btn" onclick="loadOrderHistory()">↻ Refresh</button>
+        <button type="button" class="order-history-close-btn" onclick="closeOrderHistory()" aria-label="Close Order History">✕</button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-tabs" id="historyFilterTabs">
+        <button class="filter-tab active" data-status="All" onclick="setHistoryStatusFilter('All')">All</button>
+        <button class="filter-tab" data-status="Pending" onclick="setHistoryStatusFilter('Pending')">Pending</button>
+        <button class="filter-tab" data-status="Approved" onclick="setHistoryStatusFilter('Approved')">Approved</button>
+        <button class="filter-tab" data-status="Rejected" onclick="setHistoryStatusFilter('Rejected')">Rejected</button>
+      </div>
+      <div class="field">
+        <label for="historySearch">Search (Client or Order/Request ID)</label>
+        <input type="text" id="historySearch" placeholder="e.g. Sharma Residence or REQ-260101..." oninput="debouncedLoadOrderHistory()">
+      </div>
+      <div class="field">
+        <label for="historyDateFrom">From</label>
+        <input type="date" id="historyDateFrom" onchange="loadOrderHistory()">
+      </div>
+      <div class="field">
+        <label for="historyDateTo">To</label>
+        <input type="date" id="historyDateTo" onchange="loadOrderHistory()">
+      </div>
+      <button class="btn clear-filters" onclick="clearHistoryFilters()">Clear Filters</button>
+    </div>
+
+    <div id="orderHistoryList"></div>
+  </aside>
+
+  <div class="wrap">
+    <a href="<?= webAppUrl ?>?page=landing" style="display:inline-block;margin-bottom:10px;font-size:12px;color:#2563eb;text-decoration:none;">&larr; Back to role selection</a>
+    <h1>Inventory Management — Final Approval <button class="refresh-btn" onclick="loadItems()">↻ Refresh</button></h1>
+    <p class="subtitle">These items already passed the Purchase Team's availability check. Verify and give the final decision — Approve, Reject, or leave Pending.</p>
+    <div class="who" id="whoAmI" style="font-size:11.5px;color:#9ca3af;margin-bottom:16px;"></div>
+
+    <div class="tool-banner" id="toolBanner"></div>
+
+    <div class="search-box">
+      <label for="materialSearch">Material Search</label>
+      <input type="text" id="materialSearch" placeholder="Search by Material Name, SKU/Code, Category, Client Name, or Requester Name…" oninput="render()">
+    </div>
+
+    <div id="list"></div>
+
+    <h2 class="section-title">Tools — Issued / Return Tracking</h2>
+    <p class="subtitle">Every tool currently issued and awaiting return. Marking a tool returned adds it back to Tools availability.</p>
+    <div id="toolList"></div>
+
+    <p class="subtitle" style="margin-top:26px;">Need to process a return or damaged material? Use the dedicated <a href="<?= webAppUrl ?>?page=returndamage">Return &amp; Damage</a> page.</p>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ADDITIVE — Multi-rate stock batches: a separate confirmation step shown only when the
+       order being Approved contains material(s) that currently have 2+ active stock batches at
+       different rates. Every single-rate item never triggers this at all — actOrder() below
+       skips straight to the normal Approve action exactly as before. -->
+  <div id="batchChoiceOverlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:600;align-items:flex-start;justify-content:center;overflow-y:auto;padding:30px 14px;">
+    <div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:22px 24px;box-shadow:0 10px 40px rgba(0,0,0,0.25);">
+      <h3 style="margin:0 0 4px;font-size:16px;color:#111827;">Choose Stock Batch Before Approving</h3>
+      <p style="font-size:12px;color:#6b7280;margin:0 0 14px;">This order has material(s) with stock recorded at more than one purchase rate. Choose which batch to issue from for each before approving — Old Stock, New Stock, or a manual split across specific batches.</p>
+      <div id="batchChoiceList"></div>
+      <div class="msg" id="batchChoiceMsg" style="display:none;margin-top:4px;margin-bottom:10px;font-size:12px;background:#fef2f2;color:#b91c1c;padding:8px 10px;border-radius:6px;"></div>
+      <div style="margin-top:6px;display:flex;gap:10px;">
+        <button class="btn approve" onclick="confirmBatchChoicesAndApprove()">Approve Order</button>
+        <button class="btn" style="background:#f3f4f6;color:#374151;" onclick="closeBatchChoiceModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let orders = [];
+    let renderedOrders = []; // entries currently on screen, in DOM order — indexed by idx used in onclick handlers
+    const collapsedOrders = {}; // orderKey -> true when user has collapsed that card
+
+    function loadItems() {
+      document.getElementById('list').innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { orders = data; render(); })
+        .withFailureHandler(function() { document.getElementById('list').innerHTML = '<div class="empty">Error loading items.</div>'; })
+        .getPendingInventoryItems();
+    }
+
+    // Material Search — filters materials within each order by Material Name, SKU/Code
+    // (Item ID), Category, Client Name, or Requester Name. Client-side only; does not change
+    // getPendingInventoryItems() or any of the data it already returns (order.clientName and
+    // item.requesterName were already present on every order/item — just not searched before).
+    function matchesSearch(item, order) {
+      const q = document.getElementById('materialSearch').value.trim().toLowerCase();
+      if (!q) return true;
+      return String(item.itemName).toLowerCase().indexOf(q) !== -1 ||
+             String(item.itemId).toLowerCase().indexOf(q) !== -1 ||
+             String(item.category).toLowerCase().indexOf(q) !== -1 ||
+             String((order && order.clientName) || '').toLowerCase().indexOf(q) !== -1 ||
+             String(item.requesterName).toLowerCase().indexOf(q) !== -1;
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      if (!orders.length) { list.innerHTML = '<div class="empty">No items awaiting Inventory Management verification.</div>'; return; }
+
+      const visibleOrders = orders
+        .map(o => ({ order: o, items: o.items.filter(it => matchesSearch(it, o)) }))
+        .filter(o => o.items.length);
+
+      if (!visibleOrders.length) { list.innerHTML = '<div class="empty">No items match your search.</div>'; return; }
+      renderedOrders = visibleOrders;
+      list.innerHTML = visibleOrders.map(orderCardHtml).join('');
+    }
+
+    // ONE card per Request/Bill ID — i.e. per requester submission (already grouped server-side
+    // by getPendingInventoryItems), listing every material from that submission as a table row
+    // inside — Approve All / Reject / Mark In Progress and the photo upload act on the WHOLE
+    // submission. A separate submission — even for the same Client/Order Number — always gets
+    // its own card and is never merged into this one.
+    function orderCardHtml(entry, idx) {
+      const o = entry.order;
+      const orderItems = entry.items;
+      const collapsed = !!collapsedOrders[o.orderKey];
+      const first = orderItems[0];
+      const orderTotal = orderItems.reduce((sum, it) => sum + Number(it.totalPrice || 0), 0);
+      const note = orderItems.map(it => it.purchaseRemarks).filter(Boolean)[0] || '—';
+      const photoUrl = orderItems.map(it => it.photoUrl).filter(Boolean)[0] || '';
+
+      return '' +
+        '<div class="order-card" id="ordercard-' + idx + '">' +
+          '<div class="order-head" onclick="toggleOrder(' + idx + ')">' +
+            '<div>' +
+              '<div class="order-title">' + o.orderKey + '</div>' +
+              '<div class="order-sub">CLIENT: ' + o.clientName + (o.orderNumber ? ' · ORDER #' + o.orderNumber : '') + '</div>' +
+              '<div class="order-sub">Requester: ' + (first ? first.requesterName + (first.department ? ' | ' + first.department : '') : '') + (first ? ' · ' + first.timestamp : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<span class="order-count">' + orderItems.length + ' material' + (orderItems.length === 1 ? '' : 's') + '</span>' +
+              '<button class="order-toggle">' + (collapsed ? 'Expand ▾' : 'Collapse ▴') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="order-body' + (collapsed ? ' collapsed' : '') + '">' +
+            '<table class="order-table">' +
+              '<thead><tr><th>Material</th><th>Qty</th><th>Price</th><th>Total</th><th>Photo</th></tr></thead>' +
+              '<tbody>' +
+                orderItems.map(it =>
+                  '<tr><td>' + it.itemName + '</td><td>' + it.qtyRequested + (it.unit ? ' ' + it.unit : '') + '</td>' +
+                  '<td>₹' + Number(it.unitPrice).toFixed(2) + '</td><td>₹' + Number(it.totalPrice).toFixed(2) + '</td>' +
+                  // ADDITIVE — every photo in this system is now stored as a PDF (see
+                  // savePhotosAsPdf_() in Code.gs), so it can no longer be shown as an <img>
+                  // thumbnail (a PDF URL is not an image source). Opens in a new tab instead,
+                  // where the browser renders the PDF inline — a full preview, not just a thumb.
+                  '<td>' + (it.requesterPhotoUrl
+                    ? '<a class="photo-link" href="' + it.requesterPhotoUrl + '" target="_blank" title="View requester photo (PDF)">📄 View (PDF)</a>'
+                    : '<span style="color:#9ca3af;font-size:11px;">—</span>') + '</td></tr>'
+                ).join('') +
+              '</tbody>' +
+              '<tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">Order Total</td><td style="font-weight:700;">₹' + orderTotal.toFixed(2) + '</td><td></td></tr></tfoot>' +
+            '</table>' +
+
+            '<div class="sales-note"><b>Purchase Team Note:</b> ' + note + '</div>' +
+
+            '<div class="action-row">' +
+              '<div>' +
+                '<label>Remarks (optional)</label>' +
+                '<input type="text" id="ordremarks-' + idx + '" placeholder="Note for the requester">' +
+              '</div>' +
+              '<button class="btn approve" onclick="actOrder(' + idx + ', \'Approve\')">Approve All</button>' +
+              '<button class="btn reject" onclick="actOrder(' + idx + ', \'Reject\')">Reject</button>' +
+              '<button class="btn pending" onclick="actOrder(' + idx + ', \'Pending\')">Mark In Progress</button>' +
+            '</div>' +
+
+            '<div class="photo-row">' +
+              '<label>Photo / BOM (whole order) — stored as PDF:</label>' +
+              '<input type="file" accept="image/*" capture="environment" id="ordphoto-' + idx + '">' +
+              '<button class="btn photo' + (photoUrl ? ' uploaded' : '') + '" id="ordphotobtn-' + idx + '" onclick="uploadOrderPhotoUI(' + idx + ')">' +
+                (photoUrl ? '✓ Replace Photo' : 'Upload Photo') +
+              '</button>' +
+              (photoUrl ? '<a class="photo-link" href="' + photoUrl + '" target="_blank">📄 View full photo (PDF)</a>' : '<span class="photo-link" style="color:#9ca3af;">No photo yet</span>') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function toggleOrder(idx) {
+      const entry = renderedOrders[idx];
+      if (!entry) return;
+      const key = entry.order.orderKey;
+      collapsedOrders[key] = !collapsedOrders[key];
+      render();
+    }
+
+    // Order-level Approve All / Reject / Mark In Progress — calls the new order-level backend
+    // action, which internally still runs the existing per-material actionInventoryItem() logic.
+    // ADDITIVE — multi-rate stock batches: an Approve on an order containing any item with
+    // hasMultipleRateBatches=true is intercepted here and routed to the batch-choice modal
+    // first; Reject/Mark In Progress, and an Approve on any order with no such item, go straight
+    // through exactly as before.
+    function actOrder(idx, action) {
+      const entry = renderedOrders[idx];
+      if (!entry) return;
+      if (action === 'Approve') {
+        const multiBatchItems = entry.items.filter(function(it) { return it.hasMultipleRateBatches; });
+        if (multiBatchItems.length) {
+          openBatchChoiceModal(idx, multiBatchItems);
+          return;
+        }
+      }
+      runOrderAction(idx, action, null);
+    }
+
+    function runOrderAction(idx, action, batchChoices) {
+      const entry = renderedOrders[idx];
+      if (!entry) return;
+      const remarksInput = document.getElementById('ordremarks-' + idx);
+      const remarks = remarksInput ? remarksInput.value : '';
+      const buttons = document.querySelectorAll('#ordercard-' + idx + ' .btn');
+      buttons.forEach(b => b.disabled = true);
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(result.message);
+          if (result.success) loadItems();
+        })
+        .withFailureHandler(function(err) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .actionInventoryOrder(entry.order.orderKey, action, remarks, batchChoices);
+    }
+
+    /* ---------------- Batch Choice modal (multi-rate stock batches) ---------------- */
+    let pendingBatchChoiceIdx = null;
+    let pendingBatchChoiceItems = [];
+    // ADDITIVE — which action the modal's confirm button performs once batch choices are made:
+    // 'approve' (normal order approval, actionInventoryOrder — the modal's original/only
+    // behavior) or 'reapprove' (Order History's "Approve Order" on a rejected order,
+    // reapproveInventoryOrder). Defaults to 'approve', so every existing call site/behavior is
+    // unchanged.
+    let pendingBatchChoiceMode = 'approve';
+
+    function openBatchChoiceModal(idx, multiBatchItems, mode) {
+      pendingBatchChoiceIdx = idx;
+      pendingBatchChoiceItems = multiBatchItems;
+      pendingBatchChoiceMode = mode || 'approve';
+      document.getElementById('batchChoiceMsg').style.display = 'none';
+      renderBatchChoiceModal();
+      document.getElementById('batchChoiceOverlay').style.display = 'flex';
+    }
+
+    function closeBatchChoiceModal() {
+      document.getElementById('batchChoiceOverlay').style.display = 'none';
+      pendingBatchChoiceIdx = null;
+      pendingBatchChoiceItems = [];
+      pendingBatchChoiceMode = 'approve';
+    }
+
+    function renderBatchChoiceModal() {
+      const wrap = document.getElementById('batchChoiceList');
+      wrap.innerHTML = pendingBatchChoiceItems.map(function(it, i) {
+        const batchRows = (it.stockBatches || []).map(function(b, bi) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin:4px 0;">' +
+            '<span>' + b.batchId + ' — ₹' + Number(b.rate).toFixed(2) + '/unit (remaining ' + b.remainingQty + ')</span>' +
+            '<input type="number" min="0" step="any" id="manualqty-' + i + '-' + bi + '" placeholder="0" style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:5px;font-size:12px;">' +
+          '</div>';
+        }).join('');
+        return '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:10px;">' +
+          '<div style="font-weight:700;font-size:13px;color:#111827;">' + it.itemName + ' — need ' + it.qtyRequested + (it.unit ? ' ' + it.unit : '') + '</div>' +
+          '<div style="margin-top:6px;display:flex;gap:14px;font-size:12.5px;flex-wrap:wrap;">' +
+            '<label><input type="radio" name="batchmode-' + i + '" value="old" checked onchange="toggleManualRows(' + i + ')"> Old Stock</label>' +
+            '<label><input type="radio" name="batchmode-' + i + '" value="new" onchange="toggleManualRows(' + i + ')"> New Stock</label>' +
+            '<label><input type="radio" name="batchmode-' + i + '" value="manual" onchange="toggleManualRows(' + i + ')"> Manual Batch Selection</label>' +
+          '</div>' +
+          '<div id="manualrows-' + i + '" style="display:none;margin-top:8px;">' + batchRows + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function toggleManualRows(i) {
+      const checked = document.querySelector('input[name="batchmode-' + i + '"]:checked');
+      const mode = checked ? checked.value : 'old';
+      document.getElementById('manualrows-' + i).style.display = (mode === 'manual') ? 'block' : 'none';
+    }
+
+    function confirmBatchChoicesAndApprove() {
+      const idx = pendingBatchChoiceIdx;
+      const mode = pendingBatchChoiceMode;
+      if (idx === null) return;
+      const msgEl = document.getElementById('batchChoiceMsg');
+      msgEl.style.display = 'none';
+      const batchChoices = {};
+
+      for (let i = 0; i < pendingBatchChoiceItems.length; i++) {
+        const it = pendingBatchChoiceItems[i];
+        const checked = document.querySelector('input[name="batchmode-' + i + '"]:checked');
+        const mode = checked ? checked.value : 'old';
+        if (mode === 'manual') {
+          const manual = [];
+          let sum = 0;
+          (it.stockBatches || []).forEach(function(b, bi) {
+            const el = document.getElementById('manualqty-' + i + '-' + bi);
+            const qty = el ? (Number(el.value) || 0) : 0;
+            if (qty > 0) { manual.push({ batchId: b.batchId, qty: qty }); sum += qty; }
+          });
+          if (Math.abs(sum - Number(it.qtyRequested)) > 0.001) {
+            msgEl.style.display = 'block';
+            msgEl.textContent = 'For "' + it.itemName + '", the manual split must add up to exactly ' + it.qtyRequested + ' (currently ' + sum + ').';
+            return;
+          }
+          batchChoices[it.row] = { manual: manual };
+        } else {
+          batchChoices[it.row] = mode; // 'old' or 'new'
+        }
+      }
+
+      closeBatchChoiceModal();
+      if (mode === 'reapprove') {
+        runReapproveOrderAction(idx, batchChoices);
+      } else {
+        runOrderAction(idx, 'Approve', batchChoices);
+      }
+    }
+
+    // Order-level photo/BOM upload — one photo linked to the whole Client + Order Number.
+    // The button's green "uploaded" state is never set directly here — it is always derived
+    // from photoUrl on the next render (see orderCardHtml), so a failed or incomplete upload
+    // can never leave the button showing green by mistake. While the request is in flight the
+    // button is disabled and shows "Uploading…"; on failure it reverts to its exact original
+    // label/color; on success loadItems() reloads fresh data from the sheet and re-renders the
+    // whole card, which is what turns the button green and shows the thumbnail — so the
+    // "just uploaded" state and the "loaded after a refresh" state are always the same code path
+    // and can never disagree with each other.
+    function uploadOrderPhotoUI(idx) {
+      const entry = renderedOrders[idx];
+      if (!entry) return;
+      const fileInput = document.getElementById('ordphoto-' + idx);
+      const file = fileInput && fileInput.files[0];
+      if (!file) { showToast('Choose a photo first.'); return; }
+
+      const btn = document.getElementById('ordphotobtn-' + idx);
+      const originalLabel = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Uploading…'; }
+      const resetButton = function() { if (btn) { btn.disabled = false; btn.textContent = originalLabel; } };
+
+      const reader = new FileReader();
+      reader.onload = function() {
+        const base64 = reader.result.split(',')[1];
+        google.script.run
+          .withSuccessHandler(function(result) {
+            showToast(result.message);
+            if (result.success) {
+              loadItems(); // re-render from the sheet — this is what turns the button green
+            } else {
+              resetButton(); // upload rejected server-side — stay in the original color
+            }
+          })
+          .withFailureHandler(function(err) {
+            resetButton(); // network/server error — stay in the original color
+            showToast(err.message || 'Photo upload failed.');
+          })
+          .uploadOrderPhoto(entry.order.orderKey, base64, file.type, file.name);
+      };
+      reader.onerror = function() {
+        resetButton();
+        showToast('Could not read the selected photo. Please try again.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ============================================================
+    // ADDITIVE — Order History & Reapproval
+    // ============================================================
+    let historyOrders = [];
+    let renderedHistoryOrders = [];
+    let historyStatusFilter = 'All';
+    const openHistoryPanels = {};      // orderKey -> true when its status-history timeline is expanded
+    const historyTimelineCache = {};   // orderKey -> fetched timeline entries (avoids refetching on every render)
+    let historySearchDebounce = null;
+
+    // ADDITIVE — Print Bill of Material (BOM), available from Order History for every order
+    // regardless of status. Same mechanism already used by the Purchase Team page and the CEO
+    // Dashboard: fetch the real deployed "/exec" web app URL once, so the link always opens the
+    // actual deployed BOM page (same format/data as everywhere else) instead of a stale/blank
+    // editor-preview URL. Read-only — the BOM page itself never writes anything, so printing can
+    // never change an order's Approve/Reject/Pending status.
+    let baseUrl = '';
+    function buildBomUrl(requestId) {
+      return (baseUrl || '') + '?page=bom&id=' + encodeURIComponent(requestId);
+    }
+
+    function debouncedLoadOrderHistory() {
+      clearTimeout(historySearchDebounce);
+      historySearchDebounce = setTimeout(loadOrderHistory, 300);
+    }
+
+    function setHistoryStatusFilter(status) {
+      historyStatusFilter = status;
+      document.querySelectorAll('#historyFilterTabs .filter-tab').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-status') === status);
+      });
+      loadOrderHistory();
+    }
+
+    function clearHistoryFilters() {
+      document.getElementById('historySearch').value = '';
+      document.getElementById('historyDateFrom').value = '';
+      document.getElementById('historyDateTo').value = '';
+      setHistoryStatusFilter('All');
+    }
+
+    function openOrderHistory() {
+      const panel = document.getElementById('orderHistoryPanel');
+      const overlay = document.getElementById('orderHistoryOverlay');
+      if (!panel || !overlay) return;
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden', 'false');
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      loadOrderHistory();
+    }
+
+    function closeOrderHistory() {
+      const panel = document.getElementById('orderHistoryPanel');
+      const overlay = document.getElementById('orderHistoryOverlay');
+      if (!panel || !overlay) return;
+      panel.classList.remove('open');
+      panel.setAttribute('aria-hidden', 'true');
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    function loadOrderHistory() {
+      const list = document.getElementById('orderHistoryList');
+      list.innerHTML = '<div class="empty">Loading…</div>';
+      const filters = {
+        status: historyStatusFilter,
+        search: document.getElementById('historySearch').value,
+        dateFrom: document.getElementById('historyDateFrom').value,
+        dateTo: document.getElementById('historyDateTo').value
+      };
+      google.script.run
+        .withSuccessHandler(function(data) { historyOrders = data; renderOrderHistory(); })
+        .withFailureHandler(function() { list.innerHTML = '<div class="empty">Error loading order history.</div>'; })
+        .getInventoryOrderHistory(filters);
+    }
+
+    function renderOrderHistory() {
+      const list = document.getElementById('orderHistoryList');
+      if (!historyOrders.length) { list.innerHTML = '<div class="empty">No orders match these filters.</div>'; return; }
+      renderedHistoryOrders = historyOrders;
+      list.innerHTML = historyOrders.map(historyOrderCardHtml).join('');
+      // Re-render any timeline panels the user already had open, from cache — no extra fetch.
+      historyOrders.forEach(function(o) {
+        if (openHistoryPanels[o.orderKey] && historyTimelineCache[o.orderKey]) {
+          renderHistoryTimeline(o.orderKey, historyTimelineCache[o.orderKey]);
+        }
+      });
+    }
+
+    function historyOrderCardHtml(o, idx) {
+      const orderTotal = o.items.reduce((sum, it) => sum + Number(it.totalPrice || 0), 0);
+      const first = o.items[0];
+      const rejectedItems = o.items.filter(it => (it.inventoryStatus || 'Pending') === 'Rejected');
+      const rejectionRemarks = rejectedItems.map(it => it.inventoryRemarks).filter(Boolean);
+
+      return '' +
+        '<div class="order-card" id="histcard-' + idx + '">' +
+          '<div class="order-head" style="cursor:default;">' +
+            '<div>' +
+              '<div class="order-title">' + o.orderKey + ' <span class="status-badge ' + o.status + '">' + o.status + '</span></div>' +
+              '<div class="order-sub">CLIENT: ' + o.clientName + (o.orderNumber ? ' · ORDER #' + o.orderNumber : '') + '</div>' +
+              '<div class="order-sub">Requester: ' + (first ? first.requesterName + (first.department ? ' | ' + first.department : '') : '') + (first ? ' · ' + first.timestamp : '') + '</div>' +
+            '</div>' +
+            '<span class="order-count">' + o.items.length + ' material' + (o.items.length === 1 ? '' : 's') + '</span>' +
+          '</div>' +
+          '<div class="order-body">' +
+            '<table class="order-table">' +
+              '<thead><tr><th>Material</th><th>Qty</th><th>Status</th><th>Approved Qty</th><th>Total</th></tr></thead>' +
+              '<tbody>' +
+                o.items.map(it =>
+                  '<tr><td>' + it.itemName + (it.color ? ' — ' + it.color : '') + '</td>' +
+                  '<td>' + it.qtyRequested + (it.unit ? ' ' + it.unit : '') + '</td>' +
+                  '<td><span class="status-badge ' + (it.inventoryStatus || 'Pending') + '">' + (it.inventoryStatus || 'Pending') + '</span></td>' +
+                  '<td>' + (it.approvedQty || '—') + '</td>' +
+                  '<td>₹' + Number(it.totalPrice).toFixed(2) + '</td></tr>'
+                ).join('') +
+              '</tbody>' +
+              '<tfoot><tr><td colspan="4" style="text-align:right;font-weight:700;">Order Total</td><td style="font-weight:700;">₹' + orderTotal.toFixed(2) + '</td></tr></tfoot>' +
+            '</table>' +
+
+            (rejectionRemarks.length ? '<div class="rejection-note"><b>Rejection reason:</b> ' + rejectionRemarks.join(' · ') + '</div>' : '') +
+
+            '<div class="action-row">' +
+              (o.hasRejected
+                ? '<button class="btn reapprove" onclick="confirmReapproveOrder(' + idx + ')">Approve Order</button>'
+                : '') +
+              '<button class="btn history" onclick="toggleHistoryPanel(\'' + o.orderKey + '\', ' + idx + ')">View Status History</button>' +
+              // ADDITIVE — Print BOM is available for EVERY order here regardless of status
+              // (Approved, Rejected, Pending, Mixed, ...). It only opens the existing, unchanged
+              // Bill of Material page (same URL/format the Purchase Team page and Dashboard
+              // already use) — it never touches this order's status or approval/rejection data.
+              // The BOM page itself only lists Purchase-approved, non-Inventory-rejected items,
+              // so an order with nothing approved yet simply prints "No Purchase-approved items
+              // in this order yet." rather than being blocked here.
+              '<a class="btn dark" href="' + buildBomUrl(o.orderKey) + '" target="_blank">🖨️ Print BOM</a>' +
+            '</div>' +
+
+            '<div class="history-panel' + (openHistoryPanels[o.orderKey] ? ' open' : '') + '" id="histpanel-' + idx + '"></div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // Review-then-confirm reapproval (requirement: "open a rejected order, review its details,
+    // and approve it later through a confirmation dialog"). Shows exactly what will be
+    // reapproved before calling the backend — nothing is reapproved silently.
+    function confirmReapproveOrder(idx) {
+      const entry = renderedHistoryOrders[idx];
+      if (!entry) return;
+      const rejected = entry.items.filter(it => (it.inventoryStatus || 'Pending') === 'Rejected');
+      if (!rejected.length) { showToast('No rejected materials in this order.'); return; }
+
+      const details = rejected.map(it =>
+        '• ' + it.itemName + (it.color ? ' (' + it.color + ')' : '') + ' — Qty ' + it.qtyRequested + (it.unit ? ' ' + it.unit : '') +
+        (it.inventoryRemarks ? ' — rejected: "' + it.inventoryRemarks + '"' : '')
+      ).join('\n');
+
+      const confirmed = confirm(
+        'Reapprove ' + rejected.length + ' rejected material(s) for order ' + entry.orderKey + '?\n\n' +
+        details +
+        '\n\nThis will deduct the approved quantity from Inventory stock, exactly as a normal approval would.'
+      );
+      if (!confirmed) return;
+
+      // ADDITIVE — multi-rate stock batches: same Old Stock / New Stock / Manual Batch Selection
+      // choice normal order approval already offers (see actOrder() above), shown here only when
+      // one of the rejected items being reapproved currently has 2+ active batches at genuinely
+      // different rates. Reuses the exact same modal/logic — nothing here duplicates or alters it.
+      const multiBatchItems = rejected.filter(function(it) { return it.hasMultipleRateBatches; });
+      if (multiBatchItems.length) {
+        openBatchChoiceModal(idx, multiBatchItems, 'reapprove');
+        return;
+      }
+
+      runReapproveOrderAction(idx, null);
+    }
+
+    // ADDITIVE — shared by confirmReapproveOrder()'s no-batch-choice-needed path and by
+    // confirmBatchChoicesAndApprove() (mode === 'reapprove') once Old/New/Manual choices are
+    // made. batchChoices is null in the former case, which reapproveInventoryOrder() treats
+    // exactly as before (defaults to oldest-stock/FIFO) — unchanged default behavior.
+    function runReapproveOrderAction(idx, batchChoices) {
+      const entry = renderedHistoryOrders[idx];
+      if (!entry) return;
+      const buttons = document.querySelectorAll('#histcard-' + idx + ' .btn');
+      buttons.forEach(b => b.disabled = true);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(result.message);
+          if (result.success) { loadOrderHistory(); loadItems(); }
+        })
+        .withFailureHandler(function(err) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .reapproveInventoryOrder(entry.orderKey, '', batchChoices);
+    }
+
+    function toggleHistoryPanel(orderKey, idx) {
+      openHistoryPanels[orderKey] = !openHistoryPanels[orderKey];
+      const panel = document.getElementById('histpanel-' + idx);
+      if (!panel) return;
+      panel.classList.toggle('open', openHistoryPanels[orderKey]);
+      if (!openHistoryPanels[orderKey]) return; // collapsing — nothing to fetch
+
+      if (historyTimelineCache[orderKey]) { renderHistoryTimeline(orderKey, historyTimelineCache[orderKey]); return; }
+      panel.innerHTML = '<div class="empty" style="padding:12px;">Loading history…</div>';
+      google.script.run
+        .withSuccessHandler(function(entries) {
+          historyTimelineCache[orderKey] = entries;
+          renderHistoryTimeline(orderKey, entries);
+        })
+        .withFailureHandler(function() { panel.innerHTML = '<div class="empty" style="padding:12px;">Error loading history.</div>'; })
+        .getOrderStatusHistoryForRequest(orderKey);
+    }
+
+    function renderHistoryTimeline(orderKey, entries) {
+      const idx = renderedHistoryOrders.findIndex(o => o.orderKey === orderKey);
+      const panel = document.getElementById('histpanel-' + idx);
+      if (!panel) return;
+      if (!entries.length) { panel.innerHTML = '<div class="empty" style="padding:12px;">No status changes recorded yet.</div>'; return; }
+      panel.innerHTML = entries.map(function(e) {
+        return '' +
+          '<div class="history-item">' +
+            '<div class="history-dot ' + (e.action || e.newStatus) + '"></div>' +
+            '<div>' +
+              '<div><b>' + e.itemName + '</b> — ' + (e.previousStatus || 'Pending') + ' → <b>' + e.newStatus + '</b>' +
+              (e.action && e.action !== e.newStatus ? ' <span class="status-badge Mixed">' + e.action + '</span>' : '') + '</div>' +
+              (e.remarks ? '<div>' + e.remarks + '</div>' : '') +
+              '<div class="history-when">' + e.timestamp + (e.changedBy ? ' · ' + e.changedBy : '') + '</div>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+    }
+
+    function uploadPhoto(row) {
+      const fileInput = document.getElementById('photo-' + row);
+      const file = fileInput && fileInput.files[0];
+      if (!file) { showToast('Choose a photo first.'); return; }
+
+      const reader = new FileReader();
+      reader.onload = function() {
+        const base64 = reader.result.split(',')[1];
+        google.script.run
+          .withSuccessHandler(function(result) {
+            showToast(result.message);
+            if (result.success) loadItems();
+          })
+          .withFailureHandler(function(err) { showToast(err.message || 'Photo upload failed.'); })
+          .uploadInventoryPhoto(row, base64, file.type, file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function field(label, value) {
+      return '<div><span class="label">' + label + '</span><span class="value">' + value + '</span></div>';
+    }
+
+    function act(row, action) {
+      const qtyInput = document.getElementById('qty-' + row);
+      const remarksInput = document.getElementById('remarks-' + row);
+      const qty = qtyInput ? qtyInput.value : null;
+      const remarks = remarksInput ? remarksInput.value : '';
+      const buttons = document.querySelectorAll('.item-card .btn');
+      buttons.forEach(b => b.disabled = true);
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(result.message);
+          if (result.success) loadItems();
+        })
+        .withFailureHandler(function(err) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .actionInventoryItem(row, action, qty, remarks);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text; toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 4000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      google.script.run.withSuccessHandler(function(info) {
+        document.getElementById('whoAmI').textContent = info.email ? ('Signed in as ' + info.email + ' · ' + info.role) : '';
+      }).getCurrentUserInfo();
+      // ADDITIVE — resolves the real deployed "/exec" URL for the new Print BOM link above
+      // (same mechanism as the Purchase Team page / CEO Dashboard). Does not touch
+      // loadOrderHistory()/renderOrderHistory() themselves — once the URL is known, it just
+      // re-renders whatever Order History data is already loaded so the BOM links pick up the
+      // correct absolute URL instead of staying relative.
+      google.script.run
+        .withSuccessHandler(function(url) { baseUrl = url || ''; if (historyOrders.length) renderOrderHistory(); })
+        .withFailureHandler(function() { baseUrl = ''; })
+        .getWebAppUrl();
+      loadItems();
+      // v10 PERFORMANCE — Order History is no longer downloaded when the page opens (it was the
+      // whole approved history, several MB, loaded into the closed panel). openOrderHistory()
+      // loads it when the panel is opened, exactly as before.
+      loadToolBanner();
+      loadIssuedTools();
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const panel = document.getElementById('orderHistoryPanel');
+        if (panel && panel.classList.contains('open')) closeOrderHistory();
+      }
+    });
+
+    // Tool highlight banner — shows a clear notification whenever tools are currently issued
+    // (outstanding). Connected to the same data the Dashboard's Tools panel uses.
+    function loadToolBanner() {
+      google.script.run
+        .withSuccessHandler(function(summary) {
+          const banner = document.getElementById('toolBanner');
+          if (summary.issuedCount > 0) {
+            banner.className = 'tool-banner has-activity';
+            banner.textContent = '🔧 ' + summary.issuedCount + ' tool(s) currently issued and awaiting return.';
+          } else {
+            banner.className = 'tool-banner';
+            banner.textContent = '';
+          }
+        })
+        .withFailureHandler(function() {})
+        .getToolTransactionSummary();
+    }
+
+    function loadIssuedTools() {
+      document.getElementById('toolList').innerHTML = '<div class="empty">Loading…</div>';
+      google.script.run
+        .withSuccessHandler(function(data) { renderIssuedTools(data); })
+        .withFailureHandler(function() { document.getElementById('toolList').innerHTML = '<div class="empty">Error loading tools.</div>'; })
+        .getIssuedTools();
+    }
+
+    function renderIssuedTools(tools) {
+      const list = document.getElementById('toolList');
+      if (!tools.length) { list.innerHTML = '<div class="empty">No tools currently issued.</div>'; return; }
+      list.innerHTML = tools.map(function(t) {
+        return '' +
+          '<div class="item-card">' +
+            '<div class="item-top">' +
+              '<div>' +
+                '<span class="item-title">' + t.txId + ' — ' + t.toolName + '</span>' +
+                '<div class="item-sub">' + t.requesterName + (t.clientName ? ' · Client: ' + t.clientName : '') + (t.orderNumber ? ' · Order #' + t.orderNumber : '') + ' · ' + t.date + '</div>' +
+              '</div>' +
+              '<span class="cat-badge">Issued</span>' +
+            '</div>' +
+            '<div class="grid">' + field('Qty', t.qty + (t.unit ? ' ' + t.unit : '')) + '</div>' +
+            (t.photoUrl ? '<div class="photo-row"><a class="photo-link" href="' + t.photoUrl + '" target="_blank">📄 View issue photo (PDF)</a></div>' : '') +
+            '<div class="action-row"><button class="btn return" onclick="markToolReturned(' + t.row + ')">Mark Returned</button></div>' +
+          '</div>';
+      }).join('');
+    }
+
+    function markToolReturned(row) {
+      const buttons = document.querySelectorAll('#toolList .btn');
+      buttons.forEach(b => b.disabled = true);
+      google.script.run
+        .withSuccessHandler(function(result) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(result.message);
+          if (result.success) { loadIssuedTools(); loadToolBanner(); }
+        })
+        .withFailureHandler(function(err) {
+          buttons.forEach(b => b.disabled = false);
+          showToast(err.message || 'Something went wrong.');
+        })
+        .returnTool(row);
+    }
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>

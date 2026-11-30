@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f6; margin: 0; padding: 0; color: #1f2937; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px 40px; }
+
+    /* --- Header (matches the CEO Dashboard / Inventory Dashboard navy/blue gradient) --- */
+    .dash-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1e40af 100%);
+      color: #fff; padding: 24px 20px 28px; margin-bottom: 22px;
+      box-shadow: 0 4px 18px rgba(15,23,42,0.25);
+    }
+    .dash-header-inner { max-width: 1160px; margin: 0 auto; }
+    .dash-header a.back-link { display: inline-block; margin-bottom: 10px; font-size: 12px; color: #bfdbfe; text-decoration: none; }
+    .dash-header a.back-link:hover { color: #fff; }
+    .dash-header h1 { font-size: 24px; margin: 0 0 4px; color: #fff; font-weight: 800; letter-spacing: -0.01em; }
+    .dash-header p.subtitle { color: #cbd5e1; font-size: 13px; margin: 0; max-width: 640px; line-height: 1.5; }
+    .dash-header .who { font-size: 11.5px; color: #93c5fd; margin-top: 10px; }
+
+    .cards-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .panel {
+      background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+      border: 1px solid #eef1f6; padding: 20px 22px;
+    }
+    .panel-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #111827; margin: 0 0 4px; }
+    .panel-title .badge-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .panel-title.stock .badge-icon { background: #dbeafe; }
+    .panel-title.material .badge-icon { background: #d1fae5; }
+    .panel-desc { font-size: 12px; color: #6b7280; margin: 0 0 16px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 5px; color: #374151; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fbfcfe; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .search-result-list { max-height: 190px; overflow-y: auto; border: 1px solid #eef1f6; border-radius: 8px; margin-top: 4px; display: none; background: #fff; }
+    .search-result-list.open { display: block; }
+    .search-result-row { padding: 8px 11px; font-size: 12.5px; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+    .search-result-row:last-child { border-bottom: none; }
+    .search-result-row:hover { background: #eff6ff; }
+    .search-result-row .sr-name { font-weight: 700; color: #111827; }
+    .search-result-row .sr-meta { color: #6b7280; font-size: 11px; margin-top: 2px; }
+
+    .selected-item-card {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      font-size: 12.5px; display: none;
+    }
+    .selected-item-card.show { display: block; }
+    .selected-item-card b { color: #111827; }
+
+    .stock-value-preview {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe;
+      font-size: 13px; font-weight: 700; color: #1e40af; display: none;
+    }
+    .stock-value-preview.show { display: block; }
+
+    button.action-btn {
+      margin-top: 16px; width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
+    }
+    button.action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .action-btn.stock { background: linear-gradient(135deg, #2563eb, #1e40af); }
+    .action-btn.material { background: linear-gradient(135deg, #16a34a, #15803d); }
+
+    .msg { margin-top: 12px; font-size: 12.5px; padding: 9px 12px; border-radius: 8px; display: none; }
+    .msg.success { background: #ecfdf5; color: #047857; display: block; }
+    .msg.error { background: #fef2f2; color: #b91c1c; display: block; }
+
+    .panel.list { margin-top: 4px; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .list-header input[type=text] { max-width: 260px; }
+    table.inv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.inv-table th { text-align: left; padding: 9px 10px; font-size: 10.5px; text-transform: uppercase; color: #9ca3af; border-bottom: 1px solid #e5e7eb; font-weight: 700; }
+    table.inv-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; }
+    table.inv-table td.num { text-align: right; }
+    table.inv-table tr.recent { background: #ecfdf5; }
+    table.inv-table tr:hover td { background: #f9fafb; }
+    .type-chip { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .type-chip.Hardware { background: #dbeafe; color: #1e40af; }
+    .type-chip.Board { background: #f3e8ff; color: #7e22ce; }
+    .empty { text-align: center; color: #9ca3af; padding: 24px; font-size: 13px; }
+
+    /* --- Stock status badges + row highlighting --- */
+    .status-chip { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .status-chip.High { background: #dcfce7; color: #15803d; }
+    .status-chip.Normal { background: #dbeafe; color: #1d4ed8; }
+    .status-chip.Low { background: #ffedd5; color: #c2410c; }
+    .status-chip.Critical, .status-chip.Out { background: #fee2e2; color: #b91c1c; }
+    table.inv-table tr.row-low td { background: #fff7ed; }
+    table.inv-table tr.row-critical td, table.inv-table tr.row-out td { background: #fef2f2; }
+    .del-btn { background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .del-btn:hover { background: #fecaca; }
+
+    /* --- Filters --- */
+    .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-row select { min-width: 140px; width: auto; }
+
+    /* --- Reorder Required banner --- */
+    .reorder-banner {
+      display: none; align-items: center; gap: 10px; background: linear-gradient(135deg, #fff7ed, #ffedd5);
+      border: 1px solid #fdba74; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: 13px; font-weight: 700; color: #9a3412;
+    }
+    .reorder-banner.show { display: flex; }
+
+    /* --- Vendor Requirements & Email --- */
+    .vendor-group { border: 1px solid #eef1f6; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+    .vendor-group-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .vendor-group-head h3 { font-size: 13.5px; margin: 0; color: #111827; }
+    table.vendor-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; }
+    table.vendor-table th { text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; color: #9ca3af; border-bottom: 1px solid #e5e7eb; }
+    table.vendor-table td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; }
+    table.vendor-table input[type=number] { width: 80px; padding: 5px 7px; font-size: 12.5px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row button { padding: 8px 14px; border-radius: 7px; border: none; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .btn-generate { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe !important; }
+    .btn-send { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .btn-send:disabled { opacity: 0.6; cursor: not-allowed; }
+    .email-editor { display: none; margin-top: 10px; }
+    .email-editor.show { display: block; }
+    .email-editor textarea { min-height: 140px; font-family: 'Segoe UI', Arial, sans-serif; }
+
+    @media (max-width: 640px) {
+      .two-col, .three-col { grid-template-columns: 1fr; }
+      table.vendor-table, table.inv-table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+<?!= renderSidebar_(activePage, role, userEmail, webAppUrl); ?>
+  <div class="dash-header">
+    <div class="dash-header-inner">
+      <a href="<?= webAppUrl ?>?page=landing" class="back-link">&larr; Back to role selection</a>
+      <h1>🏬 Store Management</h1>
+      <p class="subtitle">Add stock to existing materials, or register brand-new materials into inventory.</p>
+      <div class="who" id="whoAmI"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="reorder-banner" id="reorderBanner"></div>
+
+    <div class="cards-row">
+
+      <!-- Add Stock -->
+      <div class="panel">
+        <div class="panel-title stock"><span class="badge-icon">📥</span>Add Stock</div>
+        <p class="panel-desc">Search an existing material and enter the quantity to add to its current stock.</p>
+
+        <label for="stockSearch">Search Material (Name, Item ID/SKU, or Category)</label>
+        <input type="text" id="stockSearch" placeholder="Start typing to search…" oninput="searchStockMaterial()" autocomplete="off">
+        <div class="search-result-list" id="stockSearchResults"></div>
+
+        <div class="selected-item-card" id="stockSelectedCard"></div>
+
+        <div class="two-col">
+          <div>
+            <label for="stockQty">Quantity to Add</label>
+            <input type="number" id="stockQty" min="1" placeholder="Quantity" oninput="updateStockValuePreview()">
+          </div>
+          <div>
+            <label for="stockRate">Purchase Rate this time (₹/unit)</label>
+            <input type="number" id="stockRate" min="0" step="0.01" placeholder="Leave blank to use current rate" oninput="updateStockValuePreview()">
+          </div>
+        </div>
+        <!-- ADDITIVE — multi-rate stock batches. A blank rate (or one that matches the item's
+             current Inventory rate) behaves exactly as Add Stock always has: qty is just added.
+             A DIFFERENT rate is never silently mixed with existing stock — submitAddStock() below
+             always asks for confirmation first, via this same inline banner, before creating a
+             new batch. The old stock and its original rate are never touched either way. -->
+        <div class="stock-value-preview" id="stockRateHint" style="background:#fff7ed;border-color:#fdba74;color:#9a3412;"></div>
+
+        <div class="stock-value-preview" id="stockValuePreview"></div>
+
+        <label for="stockRemarks">Remarks (optional)</label>
+        <textarea id="stockRemarks" placeholder="e.g. new delivery from vendor, PO reference, etc."></textarea>
+
+        <div class="msg" id="stockConfirmMsg" style="background:#fffbeb;color:#92400e;"></div>
+
+        <button class="action-btn stock" id="addStockBtn" onclick="submitAddStock()">Add Stock</button>
+        <div class="msg" id="stockMsg"></div>
+      </div>
+
+      <!-- Add New Material -->
+      <div class="panel">
+        <div class="panel-title material"><span class="badge-icon">🆕</span>Add New Material</div>
+        <p class="panel-desc">Register a brand-new material into inventory.</p>
+
+        <div class="two-col">
+          <div>
+            <label for="matItemId">Item ID / SKU</label>
+            <input type="text" id="matItemId" placeholder="Unique code">
+          </div>
+          <div>
+            <label for="matItemName">Material Name</label>
+            <input type="text" id="matItemName" placeholder="e.g. 12mm Plywood">
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label for="matType">Type</label>
+            <select id="matType">
+              <option value="">-- Select type --</option>
+              <option value="Hardware">Hardware</option>
+              <option value="Board &amp; Surface Material">Board &amp; Surface Material</option>
+            </select>
+          </div>
+          <div>
+            <label for="matCategory">Category</label>
+            <input type="text" id="matCategory" placeholder="e.g. Plywood, Laminate, Nails">
+          </div>
+        </div>
+
+        <label for="matSpecifications">Specifications (optional)</label>
+        <input type="text" id="matSpecifications" placeholder="e.g. 8x4 ft, 710 grade">
+
+        <div class="two-col">
+          <div>
+            <label for="matColor">Color</label>
+            <input type="text" id="matColor" placeholder="e.g. Walnut / N0000">
+          </div>
+          <div>
+            <label for="matUnit">Unit</label>
+            <select id="matUnit"><option value="">-- Select unit --</option></select>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label for="matQty">Initial Quantity</label>
+            <input type="number" id="matQty" min="0" placeholder="0" oninput="updateNewMaterialValuePreview()">
+          </div>
+          <div>
+            <label for="matUnitPrice">Unit Price (₹)</label>
+            <input type="number" id="matUnitPrice" min="0" step="0.01" placeholder="0.00" oninput="updateNewMaterialValuePreview()">
+          </div>
+        </div>
+
+        <div class="stock-value-preview" id="newMaterialValuePreview"></div>
+
+        <div class="two-col">
+          <div>
+            <label for="matVendor">Vendor (optional)</label>
+            <input type="text" id="matVendor" placeholder="Supplier name">
+          </div>
+          <div>
+            <label for="matReorderLevel">Reorder Level (optional)</label>
+            <input type="number" id="matReorderLevel" min="0" placeholder="e.g. 10">
+          </div>
+        </div>
+
+        <label for="matRackLocation">Rack / Location (optional)</label>
+        <input type="text" id="matRackLocation" placeholder="e.g. Rack 3 - L002">
+
+        <label for="matRemarks">Remarks (optional)</label>
+        <textarea id="matRemarks" placeholder="Any additional notes"></textarea>
+
+        <button class="action-btn material" id="addMaterialBtn" onclick="submitAddMaterial()">Add New Material</button>
+        <div class="msg" id="materialMsg"></div>
+      </div>
+    </div>
+
+    <div class="panel list">
+      <div class="list-header">
+        <h2 style="font-size:14px;margin:0;color:#111827;">Current Inventory</h2>
+        <input type="text" id="tableSearch" placeholder="Search inventory…" oninput="renderInventoryTable()">
+      </div>
+      <div class="filter-row">
+        <select id="filterCategory" onchange="renderInventoryTable()"><option value="">All Categories</option></select>
+        <select id="filterType" onchange="renderInventoryTable()">
+          <option value="">All Types</option>
+          <option value="Hardware">Hardware</option>
+          <option value="Board &amp; Surface Material">Board &amp; Surface Material</option>
+        </select>
+        <select id="filterVendor" onchange="renderInventoryTable()"><option value="">All Vendors</option></select>
+        <select id="filterStatus" onchange="renderInventoryTable()">
+          <option value="">All Stock Status</option>
+          <option value="High Stock">🟢 High Stock</option>
+          <option value="Normal">🔵 Normal</option>
+          <option value="Low Stock">🟠 Low Stock</option>
+          <option value="Critical">🔴 Critical</option>
+          <option value="Out of Stock">🔴 Out of Stock</option>
+        </select>
+        <select id="filterUnit" onchange="renderInventoryTable()"><option value="">All Units</option></select>
+        <select id="filterRack" onchange="renderInventoryTable()"><option value="">All Racks/Locations</option></select>
+      </div>
+      <div id="inventoryTableWrap"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px;">
+      <div class="panel-title" style="color:#111827;"><span class="badge-icon" style="background:#fee2e2;">✉️</span>Vendor Requirement / Email</div>
+      <p class="panel-desc">Low, Critical, and Out-of-Stock materials, grouped by Vendor. Edit quantities, generate an email, then send.</p>
+      <div id="vendorRequirementsWrap"></div>
+    </div>
+  </div>
+
+  <script>
+    let inventory = [];
+    let recentlyChangedIds = [];
+
+    function loadWhoAmI() {
+      google.script.run.withSuccessHandler(function(info) {
+        document.getElementById('whoAmI').textContent = info.email ? ('Signed in as ' + info.email + ' · ' + info.role) : '';
+      }).withFailureHandler(function() {}).getCurrentUserInfo();
+    }
+
+    function loadInventory() {
+      google.script.run
+        .withSuccessHandler(function(data) { inventory = data; populateFilterOptions(); renderInventoryTable(); renderReorderBanner(); })
+        .withFailureHandler(function() { document.getElementById('inventoryTableWrap').innerHTML = '<div class="empty">Error loading inventory.</div>'; })
+        .getStoreManagementInventoryWithStatus();
+      loadVendorRequirements();
+    }
+
+    function loadUnits() {
+      google.script.run.withSuccessHandler(function(units) {
+        const select = document.getElementById('matUnit');
+        select.innerHTML = '<option value="">-- Select unit --</option>' +
+          units.map(u => '<option value="' + u + '">' + u + '</option>').join('');
+      }).withFailureHandler(function() {}).getUnits();
+    }
+
+    /* ---------------- Add Stock ---------------- */
+
+    let selectedStockItem = null;
+
+    function searchStockMaterial() {
+      const q = document.getElementById('stockSearch').value.trim().toLowerCase();
+      const resultsBox = document.getElementById('stockSearchResults');
+      selectedStockItem = null;
+      document.getElementById('stockSelectedCard').classList.remove('show');
+      updateStockValuePreview();
+
+      if (!q) { resultsBox.classList.remove('open'); resultsBox.innerHTML = ''; return; }
+      const matches = inventory.filter(i =>
+        String(i.itemName).toLowerCase().indexOf(q) !== -1 ||
+        String(i.itemId).toLowerCase().indexOf(q) !== -1 ||
+        String(i.category).toLowerCase().indexOf(q) !== -1
+      ).slice(0, 20);
+
+      if (!matches.length) { resultsBox.classList.add('open'); resultsBox.innerHTML = '<div class="search-result-row">No matches found.</div>'; return; }
+      resultsBox.classList.add('open');
+      resultsBox.innerHTML = matches.map((i, idx) =>
+        '<div class="search-result-row" onclick="pickStockMaterial(' + idx + ')">' +
+          '<div class="sr-name">' + i.itemName + '</div>' +
+          '<div class="sr-meta">' + i.itemId + ' · ' + i.category + ' · In stock: ' + i.availableQty + '</div>' +
+        '</div>'
+      ).join('');
+      window._stockSearchMatches = matches;
+    }
+
+    function pickStockMaterial(idx) {
+      const item = window._stockSearchMatches[idx];
+      selectedStockItem = item;
+      document.getElementById('stockSearch').value = item.itemName;
+      document.getElementById('stockSearchResults').classList.remove('open');
+      const card = document.getElementById('stockSelectedCard');
+      card.classList.add('show');
+      card.innerHTML = 'Selected: <b>' + item.itemName + '</b> (' + item.itemId + ') · Current stock: <b>' + item.availableQty + '</b> · Unit price: ₹' + Number(item.unitPrice).toFixed(2) +
+        (item.hasMultipleRateBatches ? ' · <span style="color:#b45309;">⚠ this item already has stock at more than one rate</span>' : '');
+      document.getElementById('stockRate').value = '';
+      pendingAddStockConfirm = null;
+      document.getElementById('stockConfirmMsg').style.display = 'none';
+      updateStockValuePreview();
+    }
+
+    // ADDITIVE — multi-rate stock batches: live hint only (the server is always the authority on
+    // whether a rate actually differs). Clears the "needs confirmation" state the moment the rate
+    // field changes again, so a stale confirmation can never be submitted against a new rate.
+    function updateStockValuePreview() {
+      const preview = document.getElementById('stockValuePreview');
+      const hint = document.getElementById('stockRateHint');
+      const qty = Number(document.getElementById('stockQty').value) || 0;
+      pendingAddStockConfirm = null;
+      document.getElementById('stockConfirmMsg').style.display = 'none';
+      if (!selectedStockItem || !qty) { preview.classList.remove('show'); hint.classList.remove('show'); return; }
+      const newQty = selectedStockItem.availableQty + qty;
+      const newValue = newQty * selectedStockItem.unitPrice;
+      preview.classList.add('show');
+      preview.textContent = 'New stock after adding: ' + newQty + ' · New stock value: ₹' + newValue.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+
+      const rateStr = document.getElementById('stockRate').value;
+      if (rateStr !== '' && Math.abs(Number(rateStr) - selectedStockItem.unitPrice) > 0.005) {
+        hint.classList.add('show');
+        hint.textContent = '⚠ This rate (₹' + Number(rateStr).toFixed(2) + ') differs from the current rate (₹' + selectedStockItem.unitPrice.toFixed(2) +
+          '). It will be added as a NEW stock batch — the existing stock keeps its original rate.';
+      } else {
+        hint.classList.remove('show');
+      }
+    }
+
+    // Set once the server refuses a rate-mismatched Add Stock and asks for confirmation; cleared
+    // by any further edit to qty/rate (see updateStockValuePreview above) so a confirmed add can
+    // never be replayed against different numbers.
+    let pendingAddStockConfirm = null;
+
+    function submitAddStock() {
+      const msg = document.getElementById('stockMsg');
+      msg.className = 'msg'; msg.textContent = '';
+
+      if (!selectedStockItem) { showMsg('stockMsg', 'error', 'Please search and select a material first.'); return; }
+      const qty = document.getElementById('stockQty').value;
+      if (!qty || Number(qty) <= 0) { showMsg('stockMsg', 'error', 'Enter a valid quantity to add.'); return; }
+      const rateStr = document.getElementById('stockRate').value;
+
+      const btn = document.getElementById('addStockBtn');
+      btn.disabled = true; btn.textContent = 'Adding…';
+
+      const payload = {
+        itemId: selectedStockItem.itemId,
+        qty: qty,
+        remarks: document.getElementById('stockRemarks').value.trim(),
+        rate: rateStr === '' ? null : Number(rateStr)
+      };
+      if (pendingAddStockConfirm) payload.confirmNewBatch = true;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false; btn.textContent = 'Add Stock';
+          if (result.success) {
+            showMsg('stockMsg', 'success', result.message);
+            pendingAddStockConfirm = null;
+            document.getElementById('stockConfirmMsg').style.display = 'none';
+            recentlyChangedIds.push(String(selectedStockItem.itemId));
+            document.getElementById('stockSearch').value = '';
+            document.getElementById('stockQty').value = '';
+            document.getElementById('stockRate').value = '';
+            document.getElementById('stockRemarks').value = '';
+            document.getElementById('stockSelectedCard').classList.remove('show');
+            document.getElementById('stockValuePreview').classList.remove('show');
+            document.getElementById('stockRateHint').classList.remove('show');
+            selectedStockItem = null;
+            loadInventory();
+          } else if (result.requiresConfirmation) {
+            // ADDITIVE — multi-rate stock batches: the server is refusing to mix rates without
+            // an explicit yes. Show its message and arm the next click to confirm, rather than
+            // silently resubmitting on its behalf.
+            pendingAddStockConfirm = { rate: result.newRate };
+            const confirmMsg = document.getElementById('stockConfirmMsg');
+            confirmMsg.style.display = 'block';
+            confirmMsg.textContent = result.message + ' Click "Add Stock" again to confirm the new batch.';
+            btn.textContent = 'Confirm New Batch & Add Stock';
+          } else {
+            showMsg('stockMsg', 'error', result.message);
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = 'Add Stock';
+          showMsg('stockMsg', 'error', err.message || 'Something went wrong.');
+        })
+        .addStockToInventory(payload);
+    }
+
+    /* ---------------- Add New Material ---------------- */
+
+    function updateNewMaterialValuePreview() {
+      const preview = document.getElementById('newMaterialValuePreview');
+      const qty = Number(document.getElementById('matQty').value) || 0;
+      const price = Number(document.getElementById('matUnitPrice').value) || 0;
+      if (!qty && !price) { preview.classList.remove('show'); return; }
+      preview.classList.add('show');
+      preview.textContent = 'Stock Value = ' + qty + ' × ₹' + price.toFixed(2) + ' = ₹' + (qty * price).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    function submitAddMaterial() {
+      const itemId = document.getElementById('matItemId').value.trim();
+      const itemName = document.getElementById('matItemName').value.trim();
+      const materialType = document.getElementById('matType').value;
+      const category = document.getElementById('matCategory').value.trim();
+      const specifications = document.getElementById('matSpecifications').value.trim();
+      const color = document.getElementById('matColor').value.trim();
+      const unit = document.getElementById('matUnit').value;
+      const qty = document.getElementById('matQty').value;
+      const unitPrice = document.getElementById('matUnitPrice').value;
+      const vendor = document.getElementById('matVendor').value.trim();
+      const reorderLevel = document.getElementById('matReorderLevel').value;
+      const rackLocation = document.getElementById('matRackLocation').value.trim();
+      const remarks = document.getElementById('matRemarks').value.trim();
+
+      if (!itemId) { showMsg('materialMsg', 'error', 'Please enter an Item ID / SKU.'); return; }
+      if (!itemName) { showMsg('materialMsg', 'error', 'Please enter the Material Name.'); return; }
+      if (!materialType) { showMsg('materialMsg', 'error', 'Please select a Type.'); return; }
+      if (!category) { showMsg('materialMsg', 'error', 'Please enter a Category.'); return; }
+      if (inventory.some(i => String(i.itemId).toLowerCase() === itemId.toLowerCase())) {
+        showMsg('materialMsg', 'error', 'Item ID "' + itemId + '" already exists in Inventory. Please use a unique Item ID / SKU.');
+        return;
+      }
+
+      const btn = document.getElementById('addMaterialBtn');
+      btn.disabled = true; btn.textContent = 'Saving…';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false; btn.textContent = 'Add New Material';
+          if (result.success) {
+            showMsg('materialMsg', 'success', result.message);
+            recentlyChangedIds.push(itemId);
+            resetNewMaterialForm();
+            // BUG FIX — "newly added material not appearing in Current Inventory without a
+            // manual refresh": the item WAS always saved correctly and loadInventory() below
+            // DOES always re-read fresh data from the sheet (no server-side caching) — but
+            // Current Inventory's Search box and its six filter dropdowns (Category/Type/
+            // Vendor/Stock Status/Unit/Rack) keep whatever value they were last left on across
+            // every loadInventory() refresh (see populateFilterOptions()'s `select.value = cur`),
+            // and renderInventoryTable() re-applies all of them on every render. A brand-new
+            // material's Category/Vendor/Unit/etc. will almost never match a filter that was set
+            // while looking for something else, so the new row was being rendered into the DOM
+            // but immediately filtered back out of view — invisible until a full page reload
+            // reset those controls to blank. Clearing them here (only after a successful Add New
+            // Material, since that's the one action whose whole point is "go look at what I just
+            // added") guarantees the new item is visible in the unfiltered list right away, with
+            // no page reload needed. This never touches the saved data, Vendor Requirement
+            // filters, or any other page/module.
+            resetInventoryFilters();
+            loadInventory();
+            scrollNewMaterialIntoView(itemId);
+          } else {
+            showMsg('materialMsg', 'error', result.message);
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = 'Add New Material';
+          showMsg('materialMsg', 'error', err.message || 'Something went wrong.');
+        })
+        .addNewMaterial({
+          itemId: itemId, itemName: itemName, materialType: materialType, category: category,
+          specifications: specifications, color: color, unit: unit, qty: qty, unitPrice: unitPrice,
+          vendor: vendor, reorderLevel: reorderLevel, rackLocation: rackLocation, remarks: remarks
+        });
+    }
+
+    function resetNewMaterialForm() {
+      ['matItemId', 'matItemName', 'matCategory', 'matSpecifications', 'matColor', 'matQty',
+       'matUnitPrice', 'matVendor', 'matReorderLevel', 'matRackLocation', 'matRemarks'
+      ].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('matType').value = '';
+      document.getElementById('matUnit').value = '';
+      document.getElementById('newMaterialValuePreview').classList.remove('show');
+    }
+
+    // BUG FIX (see submitAddMaterial() above) — resets Current Inventory's Search box and every
+    // filter dropdown back to "show everything", so a newly added material's own
+    // Category/Type/Vendor/Unit/Rack/Stock Status can never be hidden by whatever filter was
+    // left active from earlier browsing. Only called right after a successful Add New Material;
+    // nothing else (Add Stock, Delete, the 60s… there's no auto-poll here, but any other action)
+    // calls this, so normal day-to-day filtering is completely unaffected.
+    function resetInventoryFilters() {
+      document.getElementById('tableSearch').value = '';
+      ['filterCategory', 'filterType', 'filterVendor', 'filterStatus', 'filterUnit', 'filterRack']
+        .forEach(id => { document.getElementById(id).value = ''; });
+    }
+
+    // Scrolls the Current Inventory panel into view and briefly flashes the newly added row (it
+    // already gets the green "● NEW" tag and highlight styling from `recentlyChangedIds` — this
+    // just makes sure the user's eye actually lands on the list instead of having to scroll down
+    // and find it themselves after the form above resets).
+    function scrollNewMaterialIntoView(itemId) {
+      const wrap = document.getElementById('inventoryTableWrap');
+      if (wrap && wrap.scrollIntoView) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function showMsg(id, cls, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg ' + cls;
+      el.textContent = text;
+    }
+
+    /* ---------------- Inventory table (search + filters + status badges + delete) ---------------- */
+
+    function statusClass(status) {
+      if (status === 'High Stock') return 'High';
+      if (status === 'Normal') return 'Normal';
+      if (status === 'Low Stock') return 'Low';
+      if (status === 'Critical') return 'Critical';
+      return 'Out';
+    }
+    function statusIcon(status) {
+      if (status === 'High Stock') return '🟢';
+      if (status === 'Normal') return '🔵';
+      if (status === 'Low Stock') return '🟠';
+      return '🔴';
+    }
+    function rowClass(status) {
+      if (status === 'Low Stock') return 'row-low';
+      if (status === 'Critical') return 'row-critical';
+      if (status === 'Out of Stock') return 'row-out';
+      return '';
+    }
+
+    function populateFilterOptions() {
+      const fill = (id, values, allLabel) => {
+        const select = document.getElementById(id);
+        const cur = select.value;
+        select.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+        select.value = cur;
+      };
+      fill('filterCategory', Array.from(new Set(inventory.map(i => i.category).filter(Boolean))).sort(), 'All Categories');
+      fill('filterVendor', Array.from(new Set(inventory.map(i => i.vendor).filter(Boolean))).sort(), 'All Vendors');
+      fill('filterUnit', Array.from(new Set(inventory.map(i => i.unit).filter(Boolean))).sort(), 'All Units');
+      fill('filterRack', Array.from(new Set(inventory.map(i => i.rackLocation).filter(Boolean))).sort(), 'All Racks/Locations');
+    }
+
+    function renderReorderBanner() {
+      const count = inventory.filter(i => i.stockStatus === 'Low Stock' || i.stockStatus === 'Critical' || i.stockStatus === 'Out of Stock').length;
+      const banner = document.getElementById('reorderBanner');
+      if (count > 0) {
+        banner.className = 'reorder-banner show';
+        banner.innerHTML = '🔔 Reorder Required — ' + count + ' material(s) are Low, Critical, or Out of Stock. See Vendor Requirement / Email below.';
+      } else {
+        banner.className = 'reorder-banner';
+        banner.innerHTML = '';
+      }
+    }
+
+    function renderInventoryTable() {
+      const wrap = document.getElementById('inventoryTableWrap');
+      const q = document.getElementById('tableSearch').value.trim().toLowerCase();
+      const fCategory = document.getElementById('filterCategory').value;
+      const fType = document.getElementById('filterType').value;
+      const fVendor = document.getElementById('filterVendor').value;
+      const fStatus = document.getElementById('filterStatus').value;
+      const fUnit = document.getElementById('filterUnit').value;
+      const fRack = document.getElementById('filterRack').value;
+
+      let filtered = inventory;
+      if (q) {
+        filtered = filtered.filter(i =>
+          String(i.itemName).toLowerCase().indexOf(q) !== -1 ||
+          String(i.itemId).toLowerCase().indexOf(q) !== -1 ||
+          String(i.category).toLowerCase().indexOf(q) !== -1
+        );
+      }
+      if (fCategory) filtered = filtered.filter(i => i.category === fCategory);
+      if (fType) filtered = filtered.filter(i => i.materialType === fType);
+      if (fVendor) filtered = filtered.filter(i => i.vendor === fVendor);
+      if (fStatus) filtered = filtered.filter(i => i.stockStatus === fStatus);
+      if (fUnit) filtered = filtered.filter(i => i.unit === fUnit);
+      if (fRack) filtered = filtered.filter(i => i.rackLocation === fRack);
+
+      if (!filtered.length) { wrap.innerHTML = '<div class="empty">No materials match your search/filters.</div>'; return; }
+
+      const rows = filtered.map(function(i) {
+        const isRecent = recentlyChangedIds.indexOf(String(i.itemId)) !== -1;
+        const typeCls = i.materialType === 'Hardware' ? 'Hardware' : 'Board';
+        const rowHighlight = rowClass(i.stockStatus);
+        return '' +
+          '<tr class="' + (isRecent ? 'recent' : rowHighlight) + '">' +
+            '<td>' + i.itemId + '</td>' +
+            '<td>' + i.itemName + (isRecent ? ' <span style="color:#059669;font-size:10px;font-weight:700;">● NEW</span>' : '') + '</td>' +
+            '<td><span class="type-chip ' + typeCls + '">' + i.category + '</span></td>' +
+            '<td class="num">' + i.availableQty + (i.unit ? ' ' + i.unit : '') + '</td>' +
+            '<td class="num">₹' + Number(i.unitPrice).toFixed(2) + '</td>' +
+            '<td class="num">₹' + Number(i.stockValue).toLocaleString('en-IN', { maximumFractionDigits: 0 }) + '</td>' +
+            '<td><span class="status-chip ' + statusClass(i.stockStatus) + '">' + statusIcon(i.stockStatus) + ' ' + i.stockStatus + '</span></td>' +
+            '<td>' + (i.vendor || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+            '<td>' + (i.rackLocation || '<span style="color:#9ca3af;">—</span>') + '</td>' +
+            '<td><button class="del-btn" onclick="promptDeleteMaterial(\'' + String(i.itemId).replace(/'/g, "\\'") + '\', \'' + String(i.itemName).replace(/'/g, "\\'") + '\')">Delete</button></td>' +
+          '</tr>';
+      }).join('');
+
+      wrap.innerHTML =
+        '<table class="inv-table"><thead><tr>' +
+          '<th>Item ID</th><th>Material</th><th>Category</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Unit Price</th>' +
+          '<th style="text-align:right;">Stock Value</th><th>Stock Status</th><th>Vendor</th><th>Rack/Location</th><th>Action</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+
+    function promptDeleteMaterial(itemId, itemName) {
+      if (!confirm('Permanently delete "' + itemName + '" (' + itemId + ') from Inventory? This cannot be undone.')) return;
+      const reason = prompt('Please enter a reason for deleting "' + itemName + '":');
+      if (reason === null) return; // cancelled
+      if (!reason.trim()) { alert('A reason is required to delete a material.'); return; }
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showMsg('stockMsg', 'success', result.message);
+            loadInventory();
+          } else {
+            alert(result.message);
+          }
+        })
+        .withFailureHandler(function(err) { alert(err.message || 'Something went wrong.'); })
+        .deleteMaterialFromStore(itemId, reason.trim());
+    }
+
+    /* ---------------- Vendor Requirement / Email ---------------- */
+
+    let vendorGroups = [];
+
+    function loadVendorRequirements() {
+      google.script.run
+        .withSuccessHandler(function(data) { vendorGroups = data; renderVendorRequirements(); })
+        .withFailureHandler(function() { document.getElementById('vendorRequirementsWrap').innerHTML = '<div class="empty">Error loading vendor requirements.</div>'; })
+        .getVendorRequirements();
+    }
+
+    function renderVendorRequirements() {
+      const wrap = document.getElementById('vendorRequirementsWrap');
+      if (!vendorGroups.length) { wrap.innerHTML = '<div class="empty">No Low, Critical, or Out-of-Stock materials right now — nothing to reorder.</div>'; return; }
+
+      wrap.innerHTML = vendorGroups.map(function(g, gIdx) {
+        const rows = g.items.map(function(it, iIdx) {
+          return '' +
+            '<tr>' +
+              '<td>' + it.itemName + '</td>' +
+              '<td><input type="number" min="0" value="' + it.requiredQty + '" id="reqQty-' + gIdx + '-' + iIdx + '" oninput="void(0)"></td>' +
+              '<td>' + it.currentStock + '</td>' +
+              '<td>' + (it.unit || '—') + '</td>' +
+              '<td><span class="status-chip ' + statusClass(it.stockStatus) + '">' + statusIcon(it.stockStatus) + ' ' + it.stockStatus + '</span></td>' +
+            '</tr>';
+        }).join('');
+
+        return '' +
+          '<div class="vendor-group">' +
+            '<div class="vendor-group-head">' +
+              '<h3>' + g.vendor + ' <span style="font-weight:400;color:#6b7280;font-size:11.5px;">(' + g.items.length + ' material(s))</span></h3>' +
+            '</div>' +
+            '<table class="vendor-table"><thead><tr><th>Material</th><th>Required Qty</th><th>Current Stock</th><th>Unit</th><th>Status</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody></table>' +
+            '<div class="btn-row">' +
+              '<button class="btn-generate" onclick="generateVendorEmail(' + gIdx + ')">✉️ Generate Email</button>' +
+            '</div>' +
+            '<div class="email-editor" id="emailEditor-' + gIdx + '">' +
+              '<label>Vendor Email</label>' +
+              '<input type="text" id="emailTo-' + gIdx + '" placeholder="vendor@example.com" value="' + (g.email || '') + '">' +
+              '<label>Subject</label>' +
+              '<input type="text" id="emailSubject-' + gIdx + '" value="Material Requirement — ' + g.vendor + '">' +
+              '<label>Email Body (editable)</label>' +
+              '<textarea id="emailBody-' + gIdx + '"></textarea>' +
+              '<div class="btn-row" style="margin-top:10px;">' +
+                '<button class="btn-send" id="sendBtn-' + gIdx + '" onclick="sendVendorEmail(' + gIdx + ')">📤 Send Email</button>' +
+              '</div>' +
+              '<div class="msg" id="emailMsg-' + gIdx + '"></div>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+    }
+
+    function collectVendorItems(gIdx) {
+      const g = vendorGroups[gIdx];
+      return g.items.map(function(it, iIdx) {
+        const input = document.getElementById('reqQty-' + gIdx + '-' + iIdx);
+        return { itemName: it.itemName, qty: Number(input ? input.value : it.requiredQty) || 0, unit: it.unit };
+      });
+    }
+
+    function generateVendorEmail(gIdx) {
+      const g = vendorGroups[gIdx];
+      const items = collectVendorItems(gIdx);
+      const lines = items.map(it => '  - ' + it.itemName + ': ' + it.qty + (it.unit ? ' ' + it.unit : ''));
+      const body =
+        'Dear ' + g.vendor + ',\n\n' +
+        'We would like to place a requirement for the following material(s), currently running low in our inventory:\n\n' +
+        lines.join('\n') + '\n\n' +
+        'Kindly confirm availability and expected delivery timeline at your earliest convenience.\n\n' +
+        'Thank you,\nStore Management Team';
+
+      document.getElementById('emailBody-' + gIdx).value = body;
+      document.getElementById('emailEditor-' + gIdx).classList.add('show');
+    }
+
+    function sendVendorEmail(gIdx) {
+      const g = vendorGroups[gIdx];
+      const email = document.getElementById('emailTo-' + gIdx).value.trim();
+      const subject = document.getElementById('emailSubject-' + gIdx).value.trim();
+      const body = document.getElementById('emailBody-' + gIdx).value;
+      const items = collectVendorItems(gIdx);
+
+      if (!email) { showMsg('emailMsg-' + gIdx, 'error', 'Please enter the vendor\'s email address.'); return; }
+
+      const btn = document.getElementById('sendBtn-' + gIdx);
+      btn.disabled = true; btn.textContent = 'Sending…';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false; btn.textContent = '📤 Send Email';
+          showMsg('emailMsg-' + gIdx, result.success ? 'success' : 'error', result.message);
+          if (result.success) loadVendorRequirements();
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = '📤 Send Email';
+          showMsg('emailMsg-' + gIdx, 'error', err.message || 'Something went wrong.');
+        })
+        .sendVendorRequirementEmail({ vendor: g.vendor, email: email, subject: subject, body: body, items: items });
+    }
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('#stockSearch') && !e.target.closest('#stockSearchResults')) {
+        document.getElementById('stockSearchResults').classList.remove('open');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadWhoAmI();
+      loadInventory();
+      loadUnits();
+    });
+  </script>
+</main></div><!-- /app-shell -->
+</body>
+</html>
